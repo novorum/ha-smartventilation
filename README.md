@@ -4,7 +4,7 @@
 [![Tests](https://github.com/novorum/ha-smartventilation/actions/workflows/test.yml/badge.svg)](https://github.com/novorum/ha-smartventilation/actions/workflows/test.yml)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-Custom Home Assistant integration that drives **one mechanical ventilation fan** (e.g. a Zehnder ComfoFan via ESPHome) based on indoor/outdoor climate, optional CO2, bathroom humidity and cooking state. PID-controlled, fully configurable via the UI. 🧠
+Custom Home Assistant integration that controls **one mechanical ventilation fan** based on indoor/outdoor climate, optional CO2, bathroom humidity and cooking state. PID-controlled, fully configurable via the UI. Works with any `fan` entity that supports a percentage. 🧠
 
 ## ⚡ What it does
 
@@ -22,22 +22,7 @@ Custom Home Assistant integration that drives **one mechanical ventilation fan**
 
 **Button (HACS):** click the badge above → it adds this repo to HACS → install "Smart Ventilation" → restart HA.
 
-**Manual:** copy `custom_components/smart_ventilation/` into `config/custom_components/`, restart HA, then **Settings → Devices & Services → Add Integration → Smart Ventilation**.
-
-**Try just a branch/PR (e.g. this draft PR's branch)?** The button always installs the *default branch* (`main`) — HACS cannot pick a branch in the UI. For a specific branch, check it out manually:
-
-```bash
-# option 1: git
-cd /config/custom_components
-git clone --depth 1 --branch vibe/smart-ventilation-0ce7bf https://github.com/novorum/ha-smartventilation.git tmp_sv
-mv tmp_sv/custom_components/smart_ventilation . && rm -rf tmp_sv
-
-# option 2: zip of the branch
-# https://github.com/novorum/ha-smartventilation/archive/refs/heads/vibe/smart-ventilation-0ce7bf.zip
-# → unzip → copy custom_components/smart_ventilation into /config/custom_components/
-```
-
-Then restart HA and add the integration. Once the PR is merged to `main`, the button installs it directly.
+**Manual:** copy `custom_components/smart_ventilation/` from this repository into `config/custom_components/`, restart HA, then **Settings → Devices & Services → Add Integration → Smart Ventilation**.
 
 ## ⚙️ Configuration (config flow)
 
@@ -54,31 +39,16 @@ All tuning lives in **Configure** (options): update interval, `fan_min`, base ra
 
 ## 📊 Sensors
 
-| Sensor | Icon | Shows |
+| Entity | Icon | Shows |
 | --- | --- | --- |
-| `..._mode` | `mdi:fan-auto` | active mode: `base`, `health - co2`, `summer - limited`, `night cooling`, `winter - dry protection`, `boost - shower`, `boost - cooking`, `manual boost` |
-| `..._target_speed` | `mdi:fan-chevron-up` | computed fan target (%) |
-| `..._indoor_absolute_humidity` / `..._outdoor_absolute_humidity` | `mdi:water-percent` / `mdi:water-outline` | absolute humidity (g/m³) |
+| `sensor.smart_ventilation_mode` | `mdi:fan-auto` | active mode: `base`, `health - co2`, `summer - limited`, `night cooling`, `winter - dry protection`, `boost - shower`, `boost - cooking`, `manual boost` |
+| `sensor.smart_ventilation_target_speed` | `mdi:fan-chevron-up` | computed fan target (%) |
+| `sensor.smart_ventilation_indoor_absolute_humidity` | `mdi:water-percent` | indoor absolute humidity (g/m³) |
+| `sensor.smart_ventilation_outdoor_absolute_humidity` | `mdi:water-outline` | outdoor absolute humidity (g/m³) |
 
 ## 🛠️ Service
 
 `smart_ventilation.boost` — `level` (%) + `duration_minutes`: temporarily force a minimum fan level.
-
-## 🔧 Example ESPHome fan (plain hardware)
-
-```yaml
-output:
-  - platform: ledc
-    pin: GPIO16
-    id: dac
-fan:
-  - platform: speed
-    name: "Zehnder ComfoFan Silent"
-    id: zehnder
-    output: dac
-```
-
-Select that fan entity in the config flow; the integration drives it via `fan.set_percentage`.
 
 ## 🧪 Development
 
