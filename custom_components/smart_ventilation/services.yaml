@@ -1,0 +1,26 @@
+boost:
+  name: Boost ventilation
+  description: Temporarily forces a minimum ventilation percentage on the configured fan.
+  fields:
+    level:
+      name: Level
+      description: Fan percentage to force.
+      required: true
+      default: 70
+      selector:
+        number:
+          min: 1
+          max: 100
+          step: 1
+          unit_of_measurement: "%"
+    duration_minutes:
+      name: Duration
+      description: How long the boost stays active.
+      required: true
+      default: 30
+      selector:
+        number:
+          min: 1
+          max: 480
+          step: 1
+          unit_of_measurement: min

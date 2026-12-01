@@ -1,0 +1,215 @@
+"""Unit tests for the pure control logic in custom_components.smart_ventilation.control."""
+
+from __future__ import annotations
+
+import importlib
+import math
+import os
+import sys
+import types
+
+# Load const.py and control.py as a standalone package so the tests do not
+# need Home Assistant installed (the real __init__.py imports HA).
+COMP_DIR = os.path.abspath(
+    os.path.join(os.path.dirname(__file__), "..", "custom_components", "smart_ventilation")
+)
+_pkg = types.ModuleType("smart_ventilation")
+_pkg.__path__ = [COMP_DIR]
+sys.modules["smart_ventilation"] = _pkg
+
+const = importlib.import_module("smart_ventilation.const")
+control = importlib.import_module("smart_ventilation.control")
+
+MODE_BASE = const.MODE_BASE
+MODE_CO2 = const.MODE_CO2
+MODE_COOKING = const.MODE_COOKING
+MODE_MANUAL = const.MODE_MANUAL
+MODE_NIGHT = const.MODE_NIGHT
+MODE_SHOWER = const.MODE_SHOWER
+MODE_SUMMER = const.MODE_SUMMER
+MODE_WINTER = const.MODE_WINTER
+Inputs = control.Inputs
+PID = control.PID
+Settings = control.Settings
+VentilationController = control.VentilationController
+absolute_humidity = control.absolute_humidity
+dew_point = control.dew_point
+
+
+def make_inputs(
+    t_in=21.0,
+    rh_in=50.0,
+    t_out=5.0,
+    rh_out=85.0,
+    co2=None,
+    bath_rh=None,
+    bath_t=None,
+    cooking=False,
+):
+    """Build an Inputs object with sensible defaults."""
+    return Inputs(
+        indoor_temperature=t_in,
+        indoor_humidity=rh_in,
+        outdoor_temperature=t_out,
+        outdoor_humidity=rh_out,
+        indoor_co2=co2,
+        bathroom_humidity=bath_rh,
+        bathroom_temperature=bath_t,
+        cooking_active=cooking,
+    )
+
+
+def run(controller, inputs, start=0.0, step=30.0, cycles=1):
+    """Run the controller for cycles, updating at start+step .. start+cycles*step."""
+    out = None
+    for i in range(1, cycles + 1):
+        out = controller.update(inputs, start + i * step)
+    return out, start + cycles * step
+
+
+def test_absolute_humidity_reference():
+    """AH(20C, 50%) should be about 8.65 g/m3."""
+    assert math.isclose(absolute_humidity(20.0, 50.0), 8.65, abs_tol=0.05)
+    # colder air holds less moisture at the same RH
+    assert absolute_humidity(0.0, 80.0) < absolute_humidity(30.0, 80.0)
+
+
+def test_dew_point_sane():
+    """Dew point must be at or below the temperature."""
+    assert dew_point(20.0, 50.0) <= 20.0
+    assert math.isclose(dew_point(20.0, 100.0), 20.0, abs_tol=0.1)
+
+
+def test_pid_proportional_and_clamp():
+    """PID output follows the error and clamps to its output range."""
+    pid = PID(kp=2.0, ki=0.0, kd=0.0, setpoint=50.0, out_min=0.0, out_max=10.0)
+    assert pid.update(50.0, 30.0) == 0.0
+    assert pid.update(55.0, 30.0) == 10.0  # 2*5 = 10
+    assert pid.update(52.0, 30.0) == 4.0
+
+
+def test_base_mode_normal_conditions():
+    """Mild conditions: base mode, target within the base range."""
+    c = VentilationController(Settings())
+    out, _ = run(c, make_inputs(), cycles=3)
+    assert out.mode == MODE_BASE
+    assert 20 <= out.target <= 35
+
+
+def test_never_below_fan_min():
+    """Fan target never drops below fan_min, even in very dry winter air."""
+    c = VentilationController(Settings())
+    out, _ = run(c, make_inputs(rh_in=25.0, rh_out=40.0, t_out=0.0), cycles=3)
+    assert out.target == 10
+    assert out.mode == MODE_WINTER
+
+
+def test_winter_dry_protection_levels():
+    """Below winter_min_rh the base is capped at winter_max."""
+    c = VentilationController(Settings())
+    out, _ = run(c, make_inputs(rh_in=36.0), cycles=3)
+    assert out.mode == MODE_WINTER
+    assert out.target == 15
+
+
+def test_summer_warm_humid_outside_is_capped():
+    """Hot humid outdoor air must not be pulled in: summer cap applies."""
+    c = VentilationController(Settings())
+    # 30C/75% outside (AH ~22.7), 24C/55% inside (AH ~12): warm + much more humid
+    out, _ = run(c, make_inputs(t_in=24.0, rh_in=55.0, t_out=30.0, rh_out=75.0), cycles=3)
+    assert out.mode == MODE_SUMMER
+    assert out.target == 20
+    assert out.ah_outdoor > out.ah_indoor + 1.0
+
+
+def test_night_cooling_in_summer_evening():
+    """Cool evening air is welcome when it is warm inside."""
+    c = VentilationController(Settings())
+    out, _ = run(c, make_inputs(t_in=26.0, rh_in=50.0, t_out=18.0, rh_out=80.0), cycles=3)
+    assert out.mode == MODE_NIGHT
+    assert out.target >= 20
+
+
+def test_night_cooling_not_applied_in_winter():
+    """Cold night air in winter must not trigger night cooling (house would chill)."""
+    c = VentilationController(Settings())
+    out, _ = run(c, make_inputs(t_in=21.0, rh_in=50.0, t_out=5.0, rh_out=90.0), cycles=3)
+    assert out.mode != MODE_NIGHT
+
+
+def test_co2_health_floor_wins():
+    """High CO2 raises the ventilation floor above the comfort base."""
+    c = VentilationController(Settings())
+    out, _ = run(c, make_inputs(rh_in=45.0, co2=1600.0), cycles=3)
+    assert out.mode == MODE_CO2
+    assert out.target > 35
+
+
+def test_shower_boost_relative_delta_summer():
+    """Shower detection uses bathroom-vs-indoor delta, so high summer RH is fine."""
+    c = VentilationController(Settings())
+    # summer: both humid; shower raises bathroom RH further above indoor
+    out, now = run(c, make_inputs(t_in=26.0, rh_in=65.0, bath_rh=66.0), cycles=2)
+    assert not out.shower_active
+    out, now = run(c, make_inputs(t_in=26.0, rh_in=65.0, bath_rh=82.0), start=now, cycles=2)
+    assert out.shower_active
+    assert out.mode == MODE_SHOWER
+    assert out.target > out.base
+    # after the shower the delta decays below the off threshold: boost ends
+    out, _ = run(c, make_inputs(t_in=26.0, rh_in=65.0, bath_rh=68.0), start=now, cycles=2)
+    assert not out.shower_active
+    assert out.shower_boost == 0.0
+
+
+def test_shower_max_duration_cap():
+    """Boost ends after shower_max_min even if the delta stays high."""
+    c = VentilationController(Settings(shower_max_min=1.0))
+    out, now = run(c, make_inputs(rh_in=50.0, bath_rh=70.0), cycles=1)
+    assert out.shower_active
+    out, _ = run(c, make_inputs(rh_in=50.0, bath_rh=70.0), start=now, step=120.0, cycles=1)
+    assert not out.shower_active
+
+
+def test_cooking_boost_and_cooldown():
+    """Cooking raises the target and keeps boosting during the cooldown."""
+    c = VentilationController(Settings())
+    out, now = run(c, make_inputs(cooking=True), cycles=1)
+    assert out.mode == MODE_COOKING
+    assert out.target == 55
+    out, now = run(c, make_inputs(cooking=False), start=now, step=600.0, cycles=1)
+    assert out.cooking  # still within 20 min cooldown
+    out, _ = run(c, make_inputs(cooking=False), start=now, step=900.0, cycles=1)
+    assert not out.cooking
+
+
+def test_manual_boost_service():
+    """force_boost forces a minimum level for the given duration."""
+    c = VentilationController(Settings())
+    c.force_boost(80.0, 30.0, now=0.0)
+    out, now = run(c, make_inputs(), start=0.0, cycles=2)
+    assert out.mode == MODE_MANUAL
+    assert out.target == 80
+    out, _ = run(c, make_inputs(), start=now, step=2000.0, cycles=1)
+    assert out.mode != MODE_MANUAL
+    assert out.target < 80
+
+
+def test_missing_sensors_fall_back_safely():
+    """With missing optional sensors the controller still returns a sane target."""
+    c = VentilationController(Settings())
+    out, _ = run(c, make_inputs(co2=None, bath_rh=None, cooking=False), cycles=2)
+    assert out.target >= 10
+    assert out.mode == MODE_BASE
+
+
+if __name__ == "__main__":
+    failures = 0
+    for name, fn in sorted(list(globals().items())):
+        if name.startswith("test_") and callable(fn):
+            try:
+                fn()
+                print(f"PASS {name}")
+            except AssertionError as exc:
+                failures += 1
+                print(f"FAIL {name}: {exc}")
+    sys.exit(1 if failures else 0)
