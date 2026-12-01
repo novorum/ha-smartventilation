@@ -35,7 +35,7 @@ Custom Home Assistant integration that controls **one mechanical ventilation fan
 | Cooking appliances | ❌ (multi) | cooking boost; active states configurable (default `on,run,active,pause,actionrequired`) |
 | Fan | ❌ | driven via `fan.set_percentage`; without it you still get the target % sensor |
 
-All tuning lives in **Configure** (options): update interval, `fan_min`, base range, PID gains/setpoints per controller, AH/temp margins, summer cap, night-cooling threshold, winter RH thresholds, shower deltas/trend/max duration, cooking boost + cooldown.
+The relevant settings live in **Configure** (options): update interval, `fan_min`, base range, indoor-humidity and CO2 setpoints, summer cap, night-cooling threshold, winter humidity thresholds, shower boost (start/stop difference, level, max duration), cooking boost + cooldown + active states. Advanced PID gains stay at safe defaults.
 
 ## 📊 Sensors
 
@@ -43,8 +43,9 @@ All tuning lives in **Configure** (options): update interval, `fan_min`, base ra
 | --- | --- | --- |
 | `sensor.smart_ventilation_mode` | `mdi:fan-auto` | active mode: `base`, `health - co2`, `summer - limited`, `night cooling`, `winter - dry protection`, `boost - shower`, `boost - cooking`, `manual boost` |
 | `sensor.smart_ventilation_target_speed` | `mdi:fan-chevron-up` | computed fan target (%) |
-| `sensor.smart_ventilation_indoor_absolute_humidity` | `mdi:water-percent` | indoor absolute humidity (g/m³) |
-| `sensor.smart_ventilation_outdoor_absolute_humidity` | `mdi:water-outline` | outdoor absolute humidity (g/m³) |
+| `sensor.smart_ventilation_current_speed` | `mdi:fan` | current fan % of the configured fan |
+| `sensor.smart_ventilation_indoor_absolute_humidity` | `mdi:water-percent` | indoor absolute humidity (g/m³, 1 decimal) |
+| `sensor.smart_ventilation_outdoor_absolute_humidity` | `mdi:water-outline` | outdoor absolute humidity (g/m³, 1 decimal) |
 
 ## 🛠️ Service
 

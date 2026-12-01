@@ -25,42 +25,36 @@
     "step": {
       "init": {
         "title": "Smart Ventilation options",
-        "description": "Tune the control behaviour. Changes apply after saving.",
+        "description": "The most relevant settings. Advanced PID tuning stays at safe defaults.",
         "data": {
           "update_interval": "Update interval (s)",
           "fan_min": "Minimum fan speed (%) - fan never goes below this",
           "base_min": "Base ventilation minimum (%)",
           "base_max": "Base ventilation maximum (%)",
           "rh_setpoint": "Indoor humidity setpoint (%)",
-          "rh_kp": "Humidity PID Kp",
-          "rh_ki": "Humidity PID Ki",
-          "rh_kd": "Humidity PID Kd",
           "co2_setpoint": "CO2 setpoint (ppm)",
-          "co2_kp": "CO2 PID Kp",
-          "co2_ki": "CO2 PID Ki",
-          "co2_kd": "CO2 PID Kd",
-          "ah_margin": "Absolute humidity margin outside vs inside (g/m3)",
-          "temp_margin": "Temperature margin outside vs inside (C)",
           "summer_max": "Summer cap (%) when outside is warmer and more humid",
-          "night_min_indoor_temp": "Night cooling only when indoor temp is at least (C)",
+          "night_min_indoor_temp": "Night cooling only when indoor temperature is at least (°C)",
           "winter_min_rh": "Winter protection below this indoor humidity (%)",
-          "winter_max": "Winter cap (%) between winter_min_rh and winter_dry_rh",
-          "winter_dry_rh": "Below this indoor humidity (%) go to fan_min",
-          "shower_on_delta": "Shower boost starts at this bathroom-vs-indoor humidity delta (%)",
-          "shower_off_delta": "Shower boost ends below this delta (%)",
-          "shower_setpoint": "Shower PID delta setpoint (%)",
-          "shower_kp": "Shower PID Kp",
-          "shower_ki": "Shower PID Ki",
-          "shower_kd": "Shower PID Kd",
-          "shower_trend_on": "Shower boost also starts on this humidity trend (%/h)",
+          "winter_dry_rh": "Below this indoor humidity (%) go to the minimum",
+          "shower_on_delta": "Shower boost starts at this bathroom-vs-indoor humidity difference (%)",
+          "shower_off_delta": "Shower boost ends below this difference (%)",
           "shower_max_min": "Maximum shower boost duration (min)",
           "shower_boost_max": "Maximum shower boost (%)",
-          "bathroom_temp_delta": "Bathroom temperature delta that also indicates showering (C)",
           "cook_boost": "Cooking boost (%)",
           "cook_cooldown_min": "Cooking boost cooldown after the appliance stops (min)",
-          "cook_active_states": "Comma separated states that mean 'cooking'"
+          "cook_active_states": "Comma-separated states that mean 'cooking'"
         }
       }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "mode": { "name": "Mode" },
+      "target_speed": { "name": "Target speed" },
+      "current_speed": { "name": "Current fan speed" },
+      "indoor_absolute_humidity": { "name": "Indoor absolute humidity" },
+      "outdoor_absolute_humidity": { "name": "Outdoor absolute humidity" }
     }
   },
   "services": {

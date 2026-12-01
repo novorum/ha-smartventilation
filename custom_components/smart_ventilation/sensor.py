@@ -23,6 +23,7 @@ async def async_setup_entry(
         [
             ModeSensor(coordinator, entry),
             TargetSpeedSensor(coordinator, entry),
+            CurrentSpeedSensor(coordinator, entry),
             AbsoluteHumiditySensor(coordinator, entry, indoor=True),
             AbsoluteHumiditySensor(coordinator, entry, indoor=False),
         ]
@@ -32,8 +33,12 @@ async def async_setup_entry(
 class ModeSensor(SmartVentilationEntity, SensorEntity):
     """Shows the current ventilation mode."""
 
-    _attr_name = "Mode"
-    _attr_icon = "mdi:fan-auto"
+    _attr_translation_key = "mode"
+
+    def __init__(self, coordinator: SmartVentilationCoordinator, entry: ConfigEntry) -> None:
+        """Initialize the sensor."""
+        super().__init__(coordinator, entry)
+        self._attr_unique_id = f"{entry.entry_id}_mode"
 
     @property
     def native_value(self) -> str | None:
@@ -46,10 +51,15 @@ class ModeSensor(SmartVentilationEntity, SensorEntity):
 class TargetSpeedSensor(SmartVentilationEntity, SensorEntity):
     """Shows the target fan percentage computed by the controller."""
 
-    _attr_name = "Target speed"
-    _attr_icon = "mdi:fan-chevron-up"
+    _attr_translation_key = "target_speed"
     _attr_native_unit_of_measurement = "%"
     _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_suggested_display_precision = 0
+
+    def __init__(self, coordinator: SmartVentilationCoordinator, entry: ConfigEntry) -> None:
+        """Initialize the sensor."""
+        super().__init__(coordinator, entry)
+        self._attr_unique_id = f"{entry.entry_id}_target_speed"
 
     @property
     def native_value(self) -> float | None:
@@ -59,11 +69,43 @@ class TargetSpeedSensor(SmartVentilationEntity, SensorEntity):
         return float(self.coordinator.data.target)
 
 
+class CurrentSpeedSensor(SmartVentilationEntity, SensorEntity):
+    """Shows the current fan percentage of the configured fan entity."""
+
+    _attr_translation_key = "current_speed"
+    _attr_native_unit_of_measurement = "%"
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_suggested_display_precision = 0
+
+    def __init__(self, coordinator: SmartVentilationCoordinator, entry: ConfigEntry) -> None:
+        """Initialize the sensor."""
+        super().__init__(coordinator, entry)
+        self._attr_unique_id = f"{entry.entry_id}_current_speed"
+
+    @property
+    def native_value(self) -> float | None:
+        """Return the fan's current percentage (0 when off, None without fan)."""
+        fan = self.coordinator.fan_entity_id
+        if not fan:
+            return None
+        state = self.hass.states.get(fan)
+        if state is None:
+            return None
+        percentage = state.attributes.get("percentage")
+        if percentage is None:
+            return 0.0 if state.state == "off" else None
+        try:
+            return float(percentage)
+        except (TypeError, ValueError):
+            return None
+
+
 class AbsoluteHumiditySensor(SmartVentilationEntity, SensorEntity):
     """Shows indoor or outdoor absolute humidity in g/m3."""
 
     _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_native_unit_of_measurement = UNIT_G_PER_M3
+    _attr_suggested_display_precision = 1
 
     def __init__(
         self, coordinator: SmartVentilationCoordinator, entry: ConfigEntry, *, indoor: bool
@@ -71,9 +113,12 @@ class AbsoluteHumiditySensor(SmartVentilationEntity, SensorEntity):
         """Initialize the sensor."""
         super().__init__(coordinator, entry)
         self._indoor = indoor
-        self._attr_name = "Indoor absolute humidity" if indoor else "Outdoor absolute humidity"
-        self._attr_icon = "mdi:water-percent" if indoor else "mdi:water-outline"
-        self._attr_unique_id = f"{entry.entry_id}_{'indoor' if indoor else 'outdoor'}_absolute_humidity"
+        self._attr_translation_key = (
+            "indoor_absolute_humidity" if indoor else "outdoor_absolute_humidity"
+        )
+        self._attr_unique_id = (
+            f"{entry.entry_id}_{'indoor' if indoor else 'outdoor'}_absolute_humidity"
+        )
 
     @property
     def native_value(self) -> float | None:

@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Smart Ventilation",
-        "description": "Wijs de sensoren toe die de regelaar moet gebruiken. CO2, badkamersensoren, kookapparaten en de fan zijn optioneel.",
+        "description": "Wijs de sensoren toe die de regelaar gebruikt. CO2, badkamersensoren, kookapparaten en de ventilator zijn optioneel.",
         "data": {
           "indoor_temperature": "Temperatuur binnen",
           "indoor_humidity": "Luchtvochtigheid binnen",
@@ -25,48 +25,42 @@
     "step": {
       "init": {
         "title": "Smart Ventilation opties",
-        "description": "Pas het regelgedrag aan. Wijzigingen gelden na opslaan.",
+        "description": "De belangrijkste instellingen. Geavanceerde PID-afstelling blijft op veilige standaardwaarden.",
         "data": {
           "update_interval": "Update-interval (s)",
           "fan_min": "Minimum fansnelheid (%) - de fan gaat hier nooit onder",
           "base_min": "Basisventilatie minimum (%)",
           "base_max": "Basisventilatie maximum (%)",
-          "rh_setpoint": "Zetpunt luchtvochtigheid binnen (%)",
-          "rh_kp": "Vochtigheid PID Kp",
-          "rh_ki": "Vochtigheid PID Ki",
-          "rh_kd": "Vochtigheid PID Kd",
-          "co2_setpoint": "CO2 zetpunt (ppm)",
-          "co2_kp": "CO2 PID Kp",
-          "co2_ki": "CO2 PID Ki",
-          "co2_kd": "CO2 PID Kd",
-          "ah_margin": "Marge absolute vochtigheid buiten t.o.v. binnen (g/m3)",
-          "temp_margin": "Marge temperatuur buiten t.o.v. binnen (C)",
-          "summer_max": "Zomer-cap (%) als het buiten warmer en vochtiger is",
-          "night_min_indoor_temp": "Nachtkoeling alleen als binnentemp minstens (C) is",
-          "winter_min_rh": "Winterbescherming onder deze RV binnen (%)",
-          "winter_max": "Winter-cap (%) tussen winter_min_rh en winter_dry_rh",
-          "winter_dry_rh": "Onder deze RV binnen (%) naar fan_min",
-          "shower_on_delta": "Douche-boost start bij dit verschil badkamer-binnen RV (%)",
+          "rh_setpoint": "Doel luchtvochtigheid binnen (%)",
+          "co2_setpoint": "Doel CO2 (ppm)",
+          "summer_max": "Zomergrens (%) als het buiten warmer en vochtiger is",
+          "night_min_indoor_temp": "Nachtkoeling pas als het binnen minstens (°C) is",
+          "winter_min_rh": "Winterbescherming onder deze luchtvochtigheid binnen (%)",
+          "winter_dry_rh": "Onder deze luchtvochtigheid binnen (%) naar het minimum",
+          "shower_on_delta": "Douche-boost start bij dit verschil in luchtvochtigheid (badkamer t.o.v. binnen, %)",
           "shower_off_delta": "Douche-boost stopt onder dit verschil (%)",
-          "shower_setpoint": "Douche PID verschil-zetpunt (%)",
-          "shower_kp": "Douche PID Kp",
-          "shower_ki": "Douche PID Ki",
-          "shower_kd": "Douche PID Kd",
-          "shower_trend_on": "Douche-boost start ook bij deze vochtigheidstrend (%/h)",
-          "shower_max_min": "Maximale douche-boostduur (min)",
+          "shower_max_min": "Maximale duur van de douche-boost (min)",
           "shower_boost_max": "Maximale douche-boost (%)",
-          "bathroom_temp_delta": "Temperatuurverschil badkamer dat ook op douchen wijst (C)",
           "cook_boost": "Kook-boost (%)",
-          "cook_cooldown_min": "Kook-boost naloop nachdem het apparaat stopt (min)",
-          "cook_active_states": "Komma-gescheiden statussen die 'koken' betekenen"
+          "cook_cooldown_min": "Naloop kook-boost nadat het apparaat stopt (min)",
+          "cook_active_states": "Kommagescheiden statussen die 'koken' betekenen"
         }
       }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "mode": { "name": "Modus" },
+      "target_speed": { "name": "Doelsnelheid" },
+      "current_speed": { "name": "Huidige fansnelheid" },
+      "indoor_absolute_humidity": { "name": "Absolute vochtigheid binnen" },
+      "outdoor_absolute_humidity": { "name": "Absolute vochtigheid buiten" }
     }
   },
   "services": {
     "boost": {
       "name": "Ventilatie boosten",
-      "description": "Forceert tijdelijk een minimaal ventilatiepercentage op de ingestelde fan.",
+      "description": "Forceert tijdelijk een minimaal ventilatiepercentage op de ingestelde ventilator.",
       "fields": {
         "level": {
           "name": "Niveau",
