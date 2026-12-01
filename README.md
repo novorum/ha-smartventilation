@@ -1,64 +1,76 @@
-# Smart Ventilation (custom Home Assistant integration)
+# Smart Ventilation 🌬️
 
-A custom Home Assistant integration that controls **one mechanical ventilation fan** (type C, e.g. a Zehnder ComfoFan driven by an ESPHome `fan` entity) intelligently, based on the indoor and outdoor climate plus optional CO2, bathroom humidity and cooking appliances.
+[![Open your Home Assistant instance and add this repository to HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=novorum&repository=ha-smartventilation&category=integration)
+[![Tests](https://github.com/novorum/ha-smartventilation/actions/workflows/test.yml/badge.svg)](https://github.com/novorum/ha-smartventilation/actions/workflows/test.yml)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-## Features
+Custom Home Assistant integration that drives **one mechanical ventilation fan** (e.g. a Zehnder ComfoFan via ESPHome) based on indoor/outdoor climate, optional CO2, bathroom humidity and cooking state. PID-controlled, fully configurable via the UI. 🧠
 
-- **Climate-aware base level** computed from indoor/outdoor temperature and humidity (absolute humidity via the Magnus formula):
-  - **Summer:** when it is warmer *and* more humid outside (absolute humidity margin), ventilation is capped so no warm humid air is pulled in.
-  - **Night cooling:** in the evening/night, when outdoor air is cooler than indoor air (and the house is warm), ventilation may rise to flush heat out.
-  - **Winter:** when indoor humidity drops below a threshold the base is reduced (capped, then to the minimum) so the indoor air does not get too dry — while a CO2-based health floor always guarantees enough fresh air.
-- **Three PID controllers:**
-  1. indoor humidity → base ventilation level,
-  2. indoor CO2 → health minimum (only when a CO2 sensor is configured),
-  3. bathroom-vs-indoor humidity delta → shower boost (relative, so it also works when absolute summer humidity is high).
-- **Shower boost:** starts on a humidity delta or a fast humidity rise, scales with how humid the bathroom is, ends when the delta decays (with a max duration as safety).
-- **Cooking boost:** configurable level + cooldown, triggered by the state of configurable cooking appliances (e.g. Bosch Home Connect `operating status`).
-- **Mode sensor** showing the active mode (`base`, `health - co2`, `summer - limited`, `night cooling`, `winter - dry protection`, `boost - shower`, `boost - cooking`, `manual boost`).
-- **Target speed sensor** with the computed fan percentage (also when no fan is configured).
-- Absolute humidity sensors (indoor/outdoor, g/m³).
-- The fan **never goes below `fan_min`** (default 10%).
-- `smart_ventilation.boost` service to force a level for a duration.
+## ⚡ What it does
 
-## Installation
+| Situation | Behaviour |
+| --- | --- |
+| ☀️ Summer, outside warmer **and** more humid (absolute humidity) | Cap ventilation — no warm humid air pulled in |
+| 🌙 Evening/night, outside cooler than inside (house warm) | Night cooling — extra ventilation allowed |
+| ❄️ Winter, indoor humidity low | Reduce ventilation — indoor air must not get too dry |
+| 🚿 Showering (bathroom RH rises vs. indoor) | Boost, scaled by how humid the bathroom gets |
+| 🍳 Cooking (configurable appliances active) | Boost (configurable level + cooldown) |
+| 🫁 High indoor CO2 (optional sensor) | Health floor — fresh air always guaranteed |
+| 🔌 Always | Fan never below `fan_min` (default 10%) — never off |
 
-### HACS
-1. Add this repository as a **custom repository** (category: Integration) in HACS.
-2. Install "Smart Ventilation" and restart Home Assistant.
+## 📦 Install
 
-### Manual
-1. Copy `custom_components/smart_ventilation/` into your Home Assistant `config/custom_components/` directory.
-2. Restart Home Assistant.
+**Button (HACS):** click the badge above → it adds this repo to HACS → install "Smart Ventilation" → restart HA.
 
-## Configuration
+**Manual:** copy `custom_components/smart_ventilation/` into `config/custom_components/`, restart HA, then **Settings → Devices & Services → Add Integration → Smart Ventilation**.
 
-Go to **Settings → Devices & Services → Add Integration → Smart Ventilation** and assign:
+**Try just a branch/PR (e.g. this draft PR's branch)?** The button always installs the *default branch* (`main`) — HACS cannot pick a branch in the UI. For a specific branch, check it out manually:
+
+```bash
+# option 1: git
+cd /config/custom_components
+git clone --depth 1 --branch vibe/smart-ventilation-0ce7bf https://github.com/novorum/ha-smartventilation.git tmp_sv
+mv tmp_sv/custom_components/smart_ventilation . && rm -rf tmp_sv
+
+# option 2: zip of the branch
+# https://github.com/novorum/ha-smartventilation/archive/refs/heads/vibe/smart-ventilation-0ce7bf.zip
+# → unzip → copy custom_components/smart_ventilation into /config/custom_components/
+```
+
+Then restart HA and add the integration. Once the PR is merged to `main`, the button installs it directly.
+
+## ⚙️ Configuration (config flow)
 
 | Field | Required | Purpose |
 | --- | --- | --- |
-| Indoor temperature | yes | indoor climate |
-| Indoor humidity | yes | indoor climate |
-| Outdoor temperature | yes | outdoor climate |
-| Outdoor humidity | yes | outdoor climate |
-| Indoor CO2 | no | health floor (PID) |
-| Bathroom humidity | no | shower boost (relative delta) |
-| Bathroom temperature | no | extra shower indicator |
-| Cooking appliances | no (multiple) | cooking boost; active states configurable |
-| Fan | no | fan to drive via `fan.set_percentage` (e.g. an ESPHome fan) |
+| Indoor temperature / humidity | ✅ | indoor climate |
+| Outdoor temperature / humidity | ✅ | outdoor climate |
+| Indoor CO2 | ❌ | health floor (PID) |
+| Bathroom humidity / temperature | ❌ | shower boost (relative delta + optional temp signal) |
+| Cooking appliances | ❌ (multi) | cooking boost; active states configurable (default `on,run,active,pause,actionrequired`) |
+| Fan | ❌ | driven via `fan.set_percentage`; without it you still get the target % sensor |
 
-All behaviour is tunable under the integration's **Configure** (options): PID gains and setpoints, margins, summer cap, winter thresholds, shower deltas, cooking boost level/cooldown, update interval, and the minimum fan speed.
+All tuning lives in **Configure** (options): update interval, `fan_min`, base range, PID gains/setpoints per controller, AH/temp margins, summer cap, night-cooling threshold, winter RH thresholds, shower deltas/trend/max duration, cooking boost + cooldown.
 
-## Sensors created
+## 📊 Sensors
 
-- `sensor.smart_ventilation_mode` — current mode (icon `mdi:fan-auto`)
-- `sensor.smart_ventilation_target_speed` — target fan % (icon `mdi:fan-chevron-up`)
-- `sensor.smart_ventilation_indoor_absolute_humidity` / `..._outdoor_absolute_humidity` — g/m³ (icons `mdi:water-percent` / `mdi:water-outline`)
+| Sensor | Icon | Shows |
+| --- | --- | --- |
+| `..._mode` | `mdi:fan-auto` | active mode: `base`, `health - co2`, `summer - limited`, `night cooling`, `winter - dry protection`, `boost - shower`, `boost - cooking`, `manual boost` |
+| `..._target_speed` | `mdi:fan-chevron-up` | computed fan target (%) |
+| `..._indoor_absolute_humidity` / `..._outdoor_absolute_humidity` | `mdi:water-percent` / `mdi:water-outline` | absolute humidity (g/m³) |
 
-## Example: ESPHome fan
+## 🛠️ Service
 
-Keep the ESPHome device as plain hardware (a `speed` fan with an output):
+`smart_ventilation.boost` — `level` (%) + `duration_minutes`: temporarily force a minimum fan level.
+
+## 🔧 Example ESPHome fan (plain hardware)
 
 ```yaml
+output:
+  - platform: ledc
+    pin: GPIO16
+    id: dac
 fan:
   - platform: speed
     name: "Zehnder ComfoFan Silent"
@@ -66,17 +78,17 @@ fan:
     output: dac
 ```
 
-Then select `fan.thermostaat_zehnder_comfofan_silent` (or your entity) as the fan in the config flow. The integration calls `fan.set_percentage` and never goes below `fan_min`.
+Select that fan entity in the config flow; the integration drives it via `fan.set_percentage`.
 
-## Development
+## 🧪 Development
 
-The control logic in `custom_components/smart_ventilation/control.py` has no Home Assistant imports and is unit tested:
+Control logic (`control.py`) has no HA imports and is unit tested:
 
 ```bash
 pip install -r requirements_test.txt
-pytest tests/
+pytest tests/    # 15 tests
 ```
 
-## License
+## 📄 License
 
-Apache License 2.0 — see [LICENSE](LICENSE).
+Apache-2.0 — see [LICENSE](LICENSE).
