@@ -1,0 +1,14 @@
+{
+  "entity": {
+    "sensor": {
+      "mode": { "default": "mdi:fan-auto" },
+      "target_speed": { "default": "mdi:fan-chevron-up" },
+      "current_speed": { "default": "mdi:fan" },
+      "indoor_absolute_humidity": { "default": "mdi:water-percent" },
+      "outdoor_absolute_humidity": { "default": "mdi:water-outline" }
+    }
+  },
+  "services": {
+    "boost": { "default": "mdi:fan-plus" }
+  }
+}

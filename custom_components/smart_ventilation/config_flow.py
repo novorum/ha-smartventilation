@@ -41,6 +41,28 @@ def _number_option(key: str, options: dict, minimum: float, maximum: float, step
     )
 
 
+# Only the user-relevant options are exposed; PID gains and margins keep their
+# safe defaults (see DEFAULTS in const.py).
+_NUMBER_OPTIONS = [
+    ("update_interval", 5, 600, 5),
+    ("fan_min", 1, 100, 1),
+    ("base_min", 1, 100, 1),
+    ("base_max", 1, 100, 1),
+    ("rh_setpoint", 20, 80, 1),
+    ("co2_setpoint", 400, 5000, 10),
+    ("summer_max", 1, 100, 1),
+    ("night_min_indoor_temp", 15, 30, 0.5),
+    ("winter_min_rh", 20, 70, 1),
+    ("winter_dry_rh", 15, 60, 1),
+    ("shower_on_delta", 1, 40, 1),
+    ("shower_off_delta", 0, 30, 1),
+    ("shower_max_min", 5, 240, 5),
+    ("shower_boost_max", 10, 100, 1),
+    ("cook_boost", 10, 100, 1),
+    ("cook_cooldown_min", 0, 240, 5),
+]
+
+
 class SmartVentilationConfigFlow(ConfigFlow, domain=DOMAIN):
     """Handle the initial config flow: assign sensors and the fan."""
 
@@ -108,44 +130,14 @@ class SmartVentilationOptionsFlow(OptionsFlow):
             return self.async_create_entry(title="", data=user_input)
 
         options = self._config_entry.options
-        pairs = [
-            _number_option("update_interval", options, 5, 600, 5),
-            _number_option("fan_min", options, 1, 100, 1),
-            _number_option("base_min", options, 1, 100, 1),
-            _number_option("base_max", options, 1, 100, 1),
-            _number_option("rh_setpoint", options, 20, 80, 1),
-            _number_option("rh_kp", options, 0, 20, 0.1),
-            _number_option("rh_ki", options, 0, 5, 0.01),
-            _number_option("rh_kd", options, 0, 20, 0.1),
-            _number_option("co2_setpoint", options, 400, 5000, 10),
-            _number_option("co2_kp", options, 0, 2, 0.01),
-            _number_option("co2_ki", options, 0, 1, 0.001),
-            _number_option("co2_kd", options, 0, 10, 0.1),
-            _number_option("ah_margin", options, 0, 10, 0.1),
-            _number_option("temp_margin", options, 0, 10, 0.1),
-            _number_option("summer_max", options, 1, 100, 1),
-            _number_option("night_min_indoor_temp", options, 15, 30, 0.5),
-            _number_option("winter_min_rh", options, 20, 70, 1),
-            _number_option("winter_max", options, 1, 100, 1),
-            _number_option("winter_dry_rh", options, 15, 60, 1),
-            _number_option("shower_on_delta", options, 1, 40, 1),
-            _number_option("shower_off_delta", options, 0, 30, 1),
-            _number_option("shower_setpoint", options, 0, 30, 1),
-            _number_option("shower_kp", options, 0, 50, 0.5),
-            _number_option("shower_ki", options, 0, 5, 0.01),
-            _number_option("shower_kd", options, 0, 50, 0.5),
-            _number_option("shower_trend_on", options, 1, 200, 1),
-            _number_option("shower_max_min", options, 5, 240, 5),
-            _number_option("shower_boost_max", options, 10, 100, 1),
-            _number_option("bathroom_temp_delta", options, 0, 10, 0.5),
-            _number_option("cook_boost", options, 10, 100, 1),
-            _number_option("cook_cooldown_min", options, 0, 240, 5),
+        pairs = [_number_option(key, options, lo, hi, step) for key, lo, hi, step in _NUMBER_OPTIONS]
+        pairs.append(
             (
                 vol.Optional(
                     CONF_COOK_ACTIVE_STATES,
                     default=options.get(CONF_COOK_ACTIVE_STATES, DEFAULTS[CONF_COOK_ACTIVE_STATES]),
                 ),
                 TextSelector(),
-            ),
-        ]
+            )
+        )
         return self.async_show_form(step_id="init", data_schema=vol.Schema(dict(pairs)))
