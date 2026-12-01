@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
-from homeassistant.components.sensor import SensorEntity, SensorStateClass
+from homeassistant.components.sensor import (
+    SensorDeviceClass,
+    SensorEntity,
+    SensorStateClass,
+)
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import UNIT_G_PER_M3
+from .const import MODE_PRIORITY, UNIT_G_PER_M3
 from .coordinator import SmartVentilationCoordinator
 from .entity import SmartVentilationEntity
 
@@ -23,7 +27,6 @@ async def async_setup_entry(
         [
             ModeSensor(coordinator, entry),
             TargetSpeedSensor(coordinator, entry),
-            CurrentSpeedSensor(coordinator, entry),
             AbsoluteHumiditySensor(coordinator, entry, indoor=True),
             AbsoluteHumiditySensor(coordinator, entry, indoor=False),
         ]
@@ -31,9 +34,11 @@ async def async_setup_entry(
 
 
 class ModeSensor(SmartVentilationEntity, SensorEntity):
-    """Shows the current ventilation mode."""
+    """Shows the current ventilation mode as an enum."""
 
     _attr_translation_key = "mode"
+    _attr_device_class = SensorDeviceClass.ENUM
+    _attr_options = MODE_PRIORITY
 
     def __init__(self, coordinator: SmartVentilationCoordinator, entry: ConfigEntry) -> None:
         """Initialize the sensor."""
@@ -67,37 +72,6 @@ class TargetSpeedSensor(SmartVentilationEntity, SensorEntity):
         if self.coordinator.data is None:
             return None
         return float(self.coordinator.data.target)
-
-
-class CurrentSpeedSensor(SmartVentilationEntity, SensorEntity):
-    """Shows the current fan percentage of the configured fan entity."""
-
-    _attr_translation_key = "current_speed"
-    _attr_native_unit_of_measurement = "%"
-    _attr_state_class = SensorStateClass.MEASUREMENT
-    _attr_suggested_display_precision = 0
-
-    def __init__(self, coordinator: SmartVentilationCoordinator, entry: ConfigEntry) -> None:
-        """Initialize the sensor."""
-        super().__init__(coordinator, entry)
-        self._attr_unique_id = f"{entry.entry_id}_current_speed"
-
-    @property
-    def native_value(self) -> float | None:
-        """Return the fan's current percentage (0 when off, None without fan)."""
-        fan = self.coordinator.fan_entity_id
-        if not fan:
-            return None
-        state = self.hass.states.get(fan)
-        if state is None:
-            return None
-        percentage = state.attributes.get("percentage")
-        if percentage is None:
-            return 0.0 if state.state == "off" else None
-        try:
-            return float(percentage)
-        except (TypeError, ValueError):
-            return None
 
 
 class AbsoluteHumiditySensor(SmartVentilationEntity, SensorEntity):

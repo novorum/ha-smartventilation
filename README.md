@@ -41,9 +41,8 @@ The relevant settings live in **Configure** (options): update interval, `fan_min
 
 | Entity | Icon | Shows |
 | --- | --- | --- |
-| `sensor.smart_ventilation_mode` | `mdi:fan-auto` | active mode: `base`, `health - co2`, `summer - limited`, `night cooling`, `winter - dry protection`, `boost - shower`, `boost - cooking`, `manual boost` |
+| `sensor.smart_ventilation_mode` | `mdi:fan-auto` | active mode as **enum** (translated states): base, CO2, summer, night cooling, winter, shower, cooking, manual |
 | `sensor.smart_ventilation_target_speed` | `mdi:fan-chevron-up` | computed fan target (%) |
-| `sensor.smart_ventilation_current_speed` | `mdi:fan` | current fan % of the configured fan |
 | `sensor.smart_ventilation_indoor_absolute_humidity` | `mdi:water-percent` | indoor absolute humidity (g/m³, 1 decimal) |
 | `sensor.smart_ventilation_outdoor_absolute_humidity` | `mdi:water-outline` | outdoor absolute humidity (g/m³, 1 decimal) |
 

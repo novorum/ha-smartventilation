@@ -50,9 +50,20 @@
   },
   "entity": {
     "sensor": {
-      "mode": { "name": "Mode" },
+      "mode": {
+        "name": "Mode",
+        "state": {
+          "base": "Base",
+          "health - co2": "CO2 (health)",
+          "summer - limited": "Summer (limited)",
+          "night cooling": "Night cooling",
+          "winter - dry protection": "Winter (dry-air protection)",
+          "boost - shower": "Shower boost",
+          "boost - cooking": "Cooking boost",
+          "manual boost": "Manual boost"
+        }
+      },
       "target_speed": { "name": "Target speed" },
-      "current_speed": { "name": "Current fan speed" },
       "indoor_absolute_humidity": { "name": "Indoor absolute humidity" },
       "outdoor_absolute_humidity": { "name": "Outdoor absolute humidity" }
     }

@@ -50,9 +50,20 @@
   },
   "entity": {
     "sensor": {
-      "mode": { "name": "Modus" },
+      "mode": {
+        "name": "Modus",
+        "state": {
+          "base": "Basis",
+          "health - co2": "CO2 (gezondheid)",
+          "summer - limited": "Zomer (beperkt)",
+          "night cooling": "Nachtkoeling",
+          "winter - dry protection": "Winter (droogbescherming)",
+          "boost - shower": "Douche-boost",
+          "boost - cooking": "Kook-boost",
+          "manual boost": "Handmatige boost"
+        }
+      },
       "target_speed": { "name": "Doelsnelheid" },
-      "current_speed": { "name": "Huidige fansnelheid" },
       "indoor_absolute_humidity": { "name": "Absolute vochtigheid binnen" },
       "outdoor_absolute_humidity": { "name": "Absolute vochtigheid buiten" }
     }
