@@ -28,13 +28,12 @@ Custom Home Assistant integration that controls **one mechanical ventilation fan
 
 | Field | Required | Purpose |
 | --- | --- | --- |
-| Indoor temperature / humidity | ✅ | indoor climate |
+| Thermostat (climate) | ✅ | indoor temperature/humidity **and** hvac mode: `heat` = winter protections, `cool`/`off` = summer cap (`off` counts as summer) |
 | Outdoor temperature / humidity | ✅ | outdoor climate |
 | Indoor CO2 | ❌ | health floor (PID) |
 | Bathroom humidity / temperature | ❌ | shower boost (relative delta + optional temp signal) |
 | Cooking appliances | ❌ (multi) | cooking boost; active states configurable (default `on,run,active,pause,actionrequired`) |
 | Fan | ❌ | driven via `fan.set_percentage`; without it you still get the target % sensor |
-| Thermostat (climate) | ❌ | its heating/cooling mode determines summer/winter mode (e.g. the living room thermostat) |
 
 After setup you can re-assign all entities any time via **Reconfigure** on the integration entry; it reloads automatically with the new assignment.
 

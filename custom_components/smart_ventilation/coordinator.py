@@ -17,8 +17,6 @@ from .const import (
     CONF_COOK_ACTIVE_STATES,
     CONF_FAN,
     CONF_INDOOR_CO2,
-    CONF_INDOOR_HUMIDITY,
-    CONF_INDOOR_TEMPERATURE,
     CONF_OUTDOOR_HUMIDITY,
     CONF_OUTDOOR_TEMPERATURE,
     CONF_THERMOSTAT,
@@ -48,8 +46,23 @@ def _state_float(hass: HomeAssistant, entity_id: str | None) -> float | None:
         return None
 
 
+def _attr_float(attributes: dict, key: str) -> float | None:
+    """Return a numeric attribute value, or None if missing/invalid."""
+    value = attributes.get(key)
+    if value is None:
+        return None
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
 def _hvac_mode(hass: HomeAssistant, entity_id: str | None) -> str | None:
-    """Return 'heat' or 'cool' from a climate entity, or None if unavailable."""
+    """Return 'heat' or 'cool' from a climate entity, or None if unavailable.
+
+    'off' counts as summer (cool), so ventilation stays capped when the
+    thermostat is off.
+    """
     if not entity_id:
         return None
     state = hass.states.get(entity_id)
@@ -58,8 +71,10 @@ def _hvac_mode(hass: HomeAssistant, entity_id: str | None) -> str | None:
     action = str(state.attributes.get("hvac_action", "")).lower()
     if action in ("heating", "cooling"):
         return "heat" if action == "heating" else "cool"
-    if state.state in ("heat", "cool"):
-        return state.state
+    if state.state == "heat":
+        return "heat"
+    if state.state in ("cool", "off"):
+        return "cool"
     return None
 
 
@@ -104,9 +119,11 @@ class SmartVentilationCoordinator(DataUpdateCoordinator[Output]):
             and state.state.lower() in self.cook_active_states
             for entity in cooking_entities
         )
+        thermostat = self.hass.states.get(data.get(CONF_THERMOSTAT))
+        thermostat_attrs = thermostat.attributes if thermostat is not None else {}
         return Inputs(
-            indoor_temperature=_state_float(self.hass, data.get(CONF_INDOOR_TEMPERATURE)),
-            indoor_humidity=_state_float(self.hass, data.get(CONF_INDOOR_HUMIDITY)),
+            indoor_temperature=_attr_float(thermostat_attrs, "current_temperature"),
+            indoor_humidity=_attr_float(thermostat_attrs, "current_humidity"),
             outdoor_temperature=_state_float(self.hass, data.get(CONF_OUTDOOR_TEMPERATURE)),
             outdoor_humidity=_state_float(self.hass, data.get(CONF_OUTDOOR_HUMIDITY)),
             indoor_co2=_state_float(self.hass, data.get(CONF_INDOOR_CO2)),

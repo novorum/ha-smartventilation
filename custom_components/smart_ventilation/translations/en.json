@@ -3,34 +3,30 @@
     "step": {
       "user": {
         "title": "Smart Ventilation",
-        "description": "Assign the sensors the controller should use. CO2, bathroom sensors, cooking appliances and the fan are optional.",
+        "description": "Assign the entities the controller should use. The thermostat provides indoor temperature/humidity and the heating/cooling/off mode (off counts as summer). CO2, bathroom sensors, cooking appliances and the fan are optional.",
         "data": {
-          "indoor_temperature": "Indoor temperature",
-          "indoor_humidity": "Indoor humidity",
+          "thermostat": "Thermostat (climate) - indoor climate + summer/winter mode",
           "outdoor_temperature": "Outdoor temperature",
           "outdoor_humidity": "Outdoor humidity",
           "indoor_co2": "Indoor CO2 (optional)",
           "bathroom_humidity": "Bathroom humidity (optional)",
           "bathroom_temperature": "Bathroom temperature (optional)",
           "cooking_entities": "Cooking appliances (optional, multiple)",
-          "fan": "Ventilation fan (optional)",
-          "thermostat": "Thermostat (climate, optional) - its heating/cooling mode sets summer/winter"
+          "fan": "Ventilation fan (optional)"
         }
       },
       "reconfigure": {
         "title": "Smart Ventilation - reassign entities",
-        "description": "Change the sensors, fan or thermostat. The integration reloads with the new assignment.",
+        "description": "Change the thermostat, sensors or fan. The integration reloads with the new assignment.",
         "data": {
-          "indoor_temperature": "Indoor temperature",
-          "indoor_humidity": "Indoor humidity",
+          "thermostat": "Thermostat (climate) - indoor climate + summer/winter mode",
           "outdoor_temperature": "Outdoor temperature",
           "outdoor_humidity": "Outdoor humidity",
           "indoor_co2": "Indoor CO2 (optional)",
           "bathroom_humidity": "Bathroom humidity (optional)",
           "bathroom_temperature": "Bathroom temperature (optional)",
           "cooking_entities": "Cooking appliances (optional, multiple)",
-          "fan": "Ventilation fan (optional)",
-          "thermostat": "Thermostat (climate, optional) - its heating/cooling mode sets summer/winter"
+          "fan": "Ventilation fan (optional)"
         }
       }
     },
@@ -77,9 +73,15 @@
           "manual boost": "Manual boost"
         }
       },
-      "target_speed": { "name": "Target speed" },
-      "indoor_absolute_humidity": { "name": "Indoor absolute humidity" },
-      "outdoor_absolute_humidity": { "name": "Outdoor absolute humidity" }
+      "target_speed": {
+        "name": "Target speed"
+      },
+      "indoor_absolute_humidity": {
+        "name": "Indoor absolute humidity"
+      },
+      "outdoor_absolute_humidity": {
+        "name": "Outdoor absolute humidity"
+      }
     }
   },
   "services": {

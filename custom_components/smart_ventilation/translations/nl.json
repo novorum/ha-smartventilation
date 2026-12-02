@@ -3,34 +3,30 @@
     "step": {
       "user": {
         "title": "Smart Ventilation",
-        "description": "Wijs de sensoren toe die de regelaar gebruikt. CO2, badkamersensoren, kookapparaten en de ventilator zijn optioneel.",
+        "description": "Wijs de entiteiten toe die de regelaar gebruikt. De thermostaat levert temperatuur/luchtvochtigheid binnen \u00e9n de verwarmings-/koel-/uit-modus (uit telt als zomer). CO2, badkamersensoren, kookapparaten en de ventilator zijn optioneel.",
         "data": {
-          "indoor_temperature": "Temperatuur binnen",
-          "indoor_humidity": "Luchtvochtigheid binnen",
+          "thermostat": "Thermostaat (climate) - binnenklimaat + zomer/wintermodus",
           "outdoor_temperature": "Temperatuur buiten",
           "outdoor_humidity": "Luchtvochtigheid buiten",
           "indoor_co2": "CO2 binnen (optioneel)",
           "bathroom_humidity": "Luchtvochtigheid badkamer (optioneel)",
           "bathroom_temperature": "Temperatuur badkamer (optioneel)",
           "cooking_entities": "Kookapparaten (optioneel, meerdere)",
-          "fan": "Ventilator (optioneel)",
-          "thermostat": "Thermostaat (climate, optioneel) - de verwarmings-/koelmodus bepaalt zomer/winter"
+          "fan": "Ventilator (optioneel)"
         }
       },
       "reconfigure": {
         "title": "Smart Ventilation - entiteiten opnieuw toewijzen",
-        "description": "Wijzig de sensoren, ventilator of thermostaat. De integratie herlaadt met de nieuwe toewijzing.",
+        "description": "Wijzig de thermostaat, sensoren of ventilator. De integratie herlaadt met de nieuwe toewijzing.",
         "data": {
-          "indoor_temperature": "Temperatuur binnen",
-          "indoor_humidity": "Luchtvochtigheid binnen",
+          "thermostat": "Thermostaat (climate) - binnenklimaat + zomer/wintermodus",
           "outdoor_temperature": "Temperatuur buiten",
           "outdoor_humidity": "Luchtvochtigheid buiten",
           "indoor_co2": "CO2 binnen (optioneel)",
           "bathroom_humidity": "Luchtvochtigheid badkamer (optioneel)",
           "bathroom_temperature": "Temperatuur badkamer (optioneel)",
           "cooking_entities": "Kookapparaten (optioneel, meerdere)",
-          "fan": "Ventilator (optioneel)",
-          "thermostat": "Thermostaat (climate, optioneel) - de verwarmings-/koelmodus bepaalt zomer/winter"
+          "fan": "Ventilator (optioneel)"
         }
       }
     },
@@ -77,9 +73,15 @@
           "manual boost": "Handmatige boost"
         }
       },
-      "target_speed": { "name": "Doelsnelheid" },
-      "indoor_absolute_humidity": { "name": "Absolute vochtigheid binnen" },
-      "outdoor_absolute_humidity": { "name": "Absolute vochtigheid buiten" }
+      "target_speed": {
+        "name": "Doelsnelheid"
+      },
+      "indoor_absolute_humidity": {
+        "name": "Absolute vochtigheid binnen"
+      },
+      "outdoor_absolute_humidity": {
+        "name": "Absolute vochtigheid buiten"
+      }
     }
   },
   "services": {
