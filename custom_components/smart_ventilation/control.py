@@ -94,6 +94,7 @@ class Inputs:
     bathroom_humidity: float | None = None
     bathroom_temperature: float | None = None
     cooking_active: bool = False
+    hvac_mode: str | None = None
 
 
 @dataclass
@@ -128,6 +129,7 @@ class Settings:
     shower_trend_on: float = DEFAULTS["shower_trend_on"]
     shower_max_min: float = DEFAULTS["shower_max_min"]
     shower_boost_max: float = DEFAULTS["shower_boost_max"]
+    shower_retrigger_cooldown_min: float = DEFAULTS["shower_retrigger_cooldown_min"]
     bathroom_temp_delta: float = DEFAULTS["bathroom_temp_delta"]
     cook_boost: float = DEFAULTS["cook_boost"]
     cook_cooldown_min: float = DEFAULTS["cook_cooldown_min"]
@@ -163,6 +165,7 @@ class VentilationController:
     prev_delta: float | None = None
     shower_active: bool = False
     shower_since: float = 0.0
+    shower_off_since: float | None = None
     cook_until: float = 0.0
     manual_boost_until: float = 0.0
     manual_boost: float = 0.0
@@ -209,17 +212,24 @@ class VentilationController:
 
         summer = False
         night = False
-        if ah_in is not None and ah_out is not None and t_in is not None and t_out is not None:
+        heating = False
+        if inputs.hvac_mode == "cool":
+            summer = True
+        elif inputs.hvac_mode == "heat":
+            heating = True
+        elif ah_in is not None and ah_out is not None and t_in is not None and t_out is not None:
             if ah_out > ah_in + s.ah_margin and t_out > t_in + s.temp_margin:
                 summer = True
-            elif t_out < t_in - s.temp_margin and t_in >= s.night_min_indoor_temp:
-                night = True
+            elif t_out < t_in - s.temp_margin:
+                if t_in >= s.night_min_indoor_temp:
+                    night = True
+                heating = True
 
         if summer:
             base = min(base, s.summer_max)
-        elif rh_in is not None and rh_in < s.winter_dry_rh:
+        elif heating and rh_in is not None and rh_in < s.winter_dry_rh:
             base = s.fan_min
-        elif rh_in is not None and rh_in < s.winter_min_rh:
+        elif heating and rh_in is not None and rh_in < s.winter_min_rh:
             base = min(base, s.winter_max)
 
         if inputs.indoor_co2 is not None:
@@ -246,8 +256,14 @@ class VentilationController:
         )
 
         if delta is not None:
-            if not self.shower_active and (
-                delta >= s.shower_on_delta or trend >= s.shower_trend_on or bath_temp_trigger
+            retrigger_allowed = (
+                self.shower_off_since is None
+                or now - self.shower_off_since >= s.shower_retrigger_cooldown_min * 60.0
+            )
+            if not self.shower_active and retrigger_allowed and (
+                delta >= s.shower_on_delta
+                or (trend >= s.shower_trend_on and delta >= s.shower_off_delta)
+                or bath_temp_trigger
             ):
                 self.shower_active = True
                 self.shower_since = now
@@ -256,6 +272,7 @@ class VentilationController:
                     now - self.shower_since > s.shower_max_min * 60.0
                 ):
                     self.shower_active = False
+                    self.shower_off_since = now
                     self.pid_shower.reset()
 
         if self.shower_active and delta is not None:
@@ -286,7 +303,7 @@ class VentilationController:
             mode = MODE_SUMMER
         elif night:
             mode = MODE_NIGHT
-        elif rh_in is not None and rh_in < s.winter_min_rh:
+        elif heating and rh_in is not None and rh_in < s.winter_min_rh:
             mode = MODE_WINTER
         elif co2_floor > base + 0.5:
             mode = MODE_CO2
