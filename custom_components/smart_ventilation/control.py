@@ -128,6 +128,7 @@ class Settings:
     shower_trend_on: float = DEFAULTS["shower_trend_on"]
     shower_max_min: float = DEFAULTS["shower_max_min"]
     shower_boost_max: float = DEFAULTS["shower_boost_max"]
+    shower_retrigger_cooldown_min: float = DEFAULTS["shower_retrigger_cooldown_min"]
     bathroom_temp_delta: float = DEFAULTS["bathroom_temp_delta"]
     cook_boost: float = DEFAULTS["cook_boost"]
     cook_cooldown_min: float = DEFAULTS["cook_cooldown_min"]
@@ -163,6 +164,7 @@ class VentilationController:
     prev_delta: float | None = None
     shower_active: bool = False
     shower_since: float = 0.0
+    shower_off_since: float | None = None
     cook_until: float = 0.0
     manual_boost_until: float = 0.0
     manual_boost: float = 0.0
@@ -246,8 +248,14 @@ class VentilationController:
         )
 
         if delta is not None:
-            if not self.shower_active and (
-                delta >= s.shower_on_delta or trend >= s.shower_trend_on or bath_temp_trigger
+            retrigger_allowed = (
+                self.shower_off_since is None
+                or now - self.shower_off_since >= s.shower_retrigger_cooldown_min * 60.0
+            )
+            if not self.shower_active and retrigger_allowed and (
+                delta >= s.shower_on_delta
+                or (trend >= s.shower_trend_on and delta >= s.shower_off_delta)
+                or bath_temp_trigger
             ):
                 self.shower_active = True
                 self.shower_since = now
@@ -256,6 +264,7 @@ class VentilationController:
                     now - self.shower_since > s.shower_max_min * 60.0
                 ):
                     self.shower_active = False
+                    self.shower_off_since = now
                     self.pid_shower.reset()
 
         if self.shower_active and delta is not None:

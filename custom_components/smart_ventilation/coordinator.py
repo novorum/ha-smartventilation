@@ -76,7 +76,7 @@ class SmartVentilationCoordinator(DataUpdateCoordinator[Output]):
     @callback
     def handle_state_change(self, event) -> None:
         """Refresh soon when a tracked input entity changes."""
-        self.async_schedule_refresh()
+        self.async_request_refresh()
 
     def _read_inputs(self) -> Inputs:
         data = self.entry.data

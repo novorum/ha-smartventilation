@@ -58,6 +58,7 @@ _NUMBER_OPTIONS = [
     ("shower_off_delta", 0, 30, 1),
     ("shower_max_min", 5, 240, 5),
     ("shower_boost_max", 10, 100, 1),
+    ("shower_retrigger_cooldown_min", 0, 120, 5),
     ("cook_boost", 10, 100, 1),
     ("cook_cooldown_min", 0, 240, 5),
 ]

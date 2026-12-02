@@ -41,6 +41,7 @@
           "shower_off_delta": "Douche-boost stopt onder dit verschil (%)",
           "shower_max_min": "Maximale duur van de douche-boost (min)",
           "shower_boost_max": "Maximale douche-boost (%)",
+          "shower_retrigger_cooldown_min": "Afkoeltijd voordat de douche-boost opnieuw mag starten (min), voorkomt heen-en-weer op sensorgeluid",
           "cook_boost": "Kook-boost (%)",
           "cook_cooldown_min": "Naloop kook-boost nadat het apparaat stopt (min)",
           "cook_active_states": "Kommagescheiden statussen die 'koken' betekenen"

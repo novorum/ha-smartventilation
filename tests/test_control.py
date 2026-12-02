@@ -170,6 +170,36 @@ def test_shower_max_duration_cap():
     assert not out.shower_active
 
 
+def test_shower_trend_noise_does_not_retrigger_during_cooldown():
+    """A trend spike while the delta is back to normal must not restart the boost."""
+    c = VentilationController(Settings(shower_retrigger_cooldown_min=15.0))
+    out, now = run(c, make_inputs(rh_in=50.0, bath_rh=70.0), cycles=1)
+    assert out.shower_active
+    # delta decays below the off threshold: shower boost ends
+    out, now = run(c, make_inputs(rh_in=50.0, bath_rh=54.0), start=now, cycles=1)
+    assert not out.shower_active
+    # quantized sensor noise wiggles the delta, producing a large trend spike
+    out, now = run(c, make_inputs(rh_in=50.0, bath_rh=53.0), start=now, cycles=1)
+    out, now = run(c, make_inputs(rh_in=50.0, bath_rh=55.0), start=now, cycles=1)
+    assert not out.shower_active
+    assert out.shower_boost == 0.0
+    assert out.mode != MODE_SHOWER
+
+
+def test_shower_can_retrigger_after_cooldown():
+    """After the cooldown a real delta rise starts the shower boost again."""
+    c = VentilationController(Settings(shower_retrigger_cooldown_min=15.0))
+    out, now = run(c, make_inputs(rh_in=50.0, bath_rh=70.0), cycles=1)
+    assert out.shower_active
+    out, now = run(c, make_inputs(rh_in=50.0, bath_rh=54.0), start=now, cycles=1)
+    assert not out.shower_active
+    out, now = run(c, make_inputs(rh_in=50.0, bath_rh=54.0), start=now, step=1200.0, cycles=1)
+    assert not out.shower_active
+    out, _ = run(c, make_inputs(rh_in=50.0, bath_rh=70.0), start=now, cycles=1)
+    assert out.shower_active
+    assert out.mode == MODE_SHOWER
+
+
 def test_cooking_boost_and_cooldown():
     """Cooking raises the target and keeps boosting during the cooldown."""
     c = VentilationController(Settings())

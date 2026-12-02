@@ -41,6 +41,7 @@
           "shower_off_delta": "Shower boost ends below this difference (%)",
           "shower_max_min": "Maximum shower boost duration (min)",
           "shower_boost_max": "Maximum shower boost (%)",
+          "shower_retrigger_cooldown_min": "Cooldown after shower boost before it can retrigger (min), prevents flapping on sensor noise",
           "cook_boost": "Cooking boost (%)",
           "cook_cooldown_min": "Cooking boost cooldown after the appliance stops (min)",
           "cook_active_states": "Comma-separated states that mean 'cooking'"
