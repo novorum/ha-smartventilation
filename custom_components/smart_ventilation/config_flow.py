@@ -68,8 +68,14 @@ def _entity_schema(defaults: dict | None = None) -> vol.Schema:
     def field(key: str, selector, required: bool = False) -> None:
         if required and key not in defaults:
             schema[vol.Required(key)] = selector
+            return
+        value = defaults.get(key)
+        if key == CONF_COOKING_ENTITIES and isinstance(value, str):
+            value = [value]
+        if value is None:
+            schema[vol.Optional(key)] = selector
         else:
-            schema[vol.Optional(key, default=defaults.get(key))] = selector
+            schema[vol.Optional(key, default=value)] = selector
 
     field(
         CONF_THERMOSTAT,
