@@ -22,8 +22,6 @@ from .const import (
     CONF_COOK_ACTIVE_STATES,
     CONF_FAN,
     CONF_INDOOR_CO2,
-    CONF_INDOOR_HUMIDITY,
-    CONF_INDOOR_TEMPERATURE,
     CONF_OUTDOOR_HUMIDITY,
     CONF_OUTDOOR_TEMPERATURE,
     CONF_THERMOSTAT,
@@ -74,17 +72,8 @@ def _entity_schema(defaults: dict | None = None) -> vol.Schema:
             schema[vol.Optional(key, default=defaults.get(key))] = selector
 
     field(
-        CONF_INDOOR_TEMPERATURE,
-        EntitySelector(
-            EntitySelectorConfig(domain="sensor", device_class=SensorDeviceClass.TEMPERATURE)
-        ),
-        required=True,
-    )
-    field(
-        CONF_INDOOR_HUMIDITY,
-        EntitySelector(
-            EntitySelectorConfig(domain="sensor", device_class=SensorDeviceClass.HUMIDITY)
-        ),
+        CONF_THERMOSTAT,
+        EntitySelector(EntitySelectorConfig(domain="climate")),
         required=True,
     )
     field(
@@ -131,10 +120,6 @@ def _entity_schema(defaults: dict | None = None) -> vol.Schema:
         CONF_FAN,
         EntitySelector(EntitySelectorConfig(domain="fan")),
     )
-    field(
-        CONF_THERMOSTAT,
-        EntitySelector(EntitySelectorConfig(domain="climate")),
-    )
     return vol.Schema(schema)
 
 
@@ -146,7 +131,7 @@ class SmartVentilationConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_user(self, user_input: dict | None = None):
         """Ask for the entities to use."""
         if user_input is not None:
-            unique = user_input.get(CONF_INDOOR_HUMIDITY) or user_input.get(CONF_FAN) or DOMAIN
+            unique = user_input.get(CONF_THERMOSTAT) or user_input.get(CONF_FAN) or DOMAIN
             await self.async_set_unique_id(unique)
             self._abort_if_unique_id_configured()
             return self.async_create_entry(title="Smart Ventilation", data=user_input)

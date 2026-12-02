@@ -8,8 +8,6 @@ DOMAIN: Final = "smart_ventilation"
 NAME: Final = "Smart Ventilation"
 
 # Config flow: entity assignment
-CONF_INDOOR_TEMPERATURE: Final = "indoor_temperature"
-CONF_INDOOR_HUMIDITY: Final = "indoor_humidity"
 CONF_OUTDOOR_TEMPERATURE: Final = "outdoor_temperature"
 CONF_OUTDOOR_HUMIDITY: Final = "outdoor_humidity"
 CONF_INDOOR_CO2: Final = "indoor_co2"
