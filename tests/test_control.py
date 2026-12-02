@@ -45,6 +45,7 @@ def make_inputs(
     bath_rh=None,
     bath_t=None,
     cooking=False,
+    hvac_mode=None,
 ):
     """Build an Inputs object with sensible defaults."""
     return Inputs(
@@ -56,6 +57,7 @@ def make_inputs(
         bathroom_humidity=bath_rh,
         bathroom_temperature=bath_t,
         cooking_active=cooking,
+        hvac_mode=hvac_mode,
     )
 
 
@@ -198,6 +200,39 @@ def test_shower_can_retrigger_after_cooldown():
     out, _ = run(c, make_inputs(rh_in=50.0, bath_rh=70.0), start=now, cycles=1)
     assert out.shower_active
     assert out.mode == MODE_SHOWER
+
+
+def test_thermostat_cool_forces_summer_mode():
+    """A cooling thermostat selects summer mode even with cool dry outside air."""
+    c = VentilationController(Settings())
+    out, _ = run(c, make_inputs(t_in=24.0, rh_in=55.0, t_out=10.0, rh_out=50.0, hvac_mode="cool"), cycles=3)
+    assert out.mode == MODE_SUMMER
+    assert out.target == 20  # summer cap
+
+
+def test_thermostat_heat_enables_winter_protection():
+    """A heating thermostat enables winter dry-air protection."""
+    c = VentilationController(Settings())
+    out, _ = run(c, make_inputs(rh_in=36.0, t_out=20.0, hvac_mode="heat"), cycles=3)
+    assert out.mode == MODE_WINTER
+    assert out.target == 15
+    out, _ = run(c, make_inputs(rh_in=25.0, t_out=20.0, hvac_mode="heat"), start=90.0, cycles=3)
+    assert out.mode == MODE_WINTER
+    assert out.target == 10  # very dry: fan minimum
+
+
+def test_thermostat_heat_no_winter_when_humid():
+    """Heating mode with comfortable indoor humidity stays in base mode."""
+    c = VentilationController(Settings())
+    out, _ = run(c, make_inputs(rh_in=60.0, t_out=20.0, hvac_mode="heat"), cycles=3)
+    assert out.mode == MODE_BASE
+
+
+def test_no_thermostat_keeps_heuristic_fallback():
+    """Without a thermostat the temperature-based heuristic still works."""
+    c = VentilationController(Settings())
+    out, _ = run(c, make_inputs(t_in=24.0, rh_in=55.0, t_out=30.0, rh_out=75.0, hvac_mode=None), cycles=3)
+    assert out.mode == MODE_SUMMER
 
 
 def test_cooking_boost_and_cooldown():

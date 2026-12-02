@@ -34,8 +34,11 @@ Custom Home Assistant integration that controls **one mechanical ventilation fan
 | Bathroom humidity / temperature | ❌ | shower boost (relative delta + optional temp signal) |
 | Cooking appliances | ❌ (multi) | cooking boost; active states configurable (default `on,run,active,pause,actionrequired`) |
 | Fan | ❌ | driven via `fan.set_percentage`; without it you still get the target % sensor |
+| Thermostat (climate) | ❌ | its heating/cooling mode determines summer/winter mode (e.g. the living room thermostat) |
 
-The relevant settings live in **Configure** (options): update interval, `fan_min`, base range, indoor-humidity and CO2 setpoints, summer cap, night-cooling threshold, winter humidity thresholds, shower boost (start/stop difference, level, max duration), cooking boost + cooldown + active states. Advanced PID gains stay at safe defaults.
+After setup you can re-assign all entities any time via **Reconfigure** on the integration entry; it reloads automatically with the new assignment.
+
+The relevant settings live in **Configure** (options) and are house-specific only: update interval, `fan_min`, base range, indoor-humidity and CO2 setpoints, shower boost (start/stop difference, level, max duration, retrigger cooldown), cooking boost + cooldown + active states. Summer/winter mode comes from the configured thermostat; advanced PID gains and climate margins stay at safe defaults.
 
 ## 📊 Sensors
 

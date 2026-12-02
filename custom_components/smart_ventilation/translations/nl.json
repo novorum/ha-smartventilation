@@ -13,7 +13,24 @@
           "bathroom_humidity": "Luchtvochtigheid badkamer (optioneel)",
           "bathroom_temperature": "Temperatuur badkamer (optioneel)",
           "cooking_entities": "Kookapparaten (optioneel, meerdere)",
-          "fan": "Ventilator (optioneel)"
+          "fan": "Ventilator (optioneel)",
+          "thermostat": "Thermostaat (climate, optioneel) - de verwarmings-/koelmodus bepaalt zomer/winter"
+        }
+      },
+      "reconfigure": {
+        "title": "Smart Ventilation - entiteiten opnieuw toewijzen",
+        "description": "Wijzig de sensoren, ventilator of thermostaat. De integratie herlaadt met de nieuwe toewijzing.",
+        "data": {
+          "indoor_temperature": "Temperatuur binnen",
+          "indoor_humidity": "Luchtvochtigheid binnen",
+          "outdoor_temperature": "Temperatuur buiten",
+          "outdoor_humidity": "Luchtvochtigheid buiten",
+          "indoor_co2": "CO2 binnen (optioneel)",
+          "bathroom_humidity": "Luchtvochtigheid badkamer (optioneel)",
+          "bathroom_temperature": "Temperatuur badkamer (optioneel)",
+          "cooking_entities": "Kookapparaten (optioneel, meerdere)",
+          "fan": "Ventilator (optioneel)",
+          "thermostat": "Thermostaat (climate, optioneel) - de verwarmings-/koelmodus bepaalt zomer/winter"
         }
       }
     },
@@ -25,7 +42,7 @@
     "step": {
       "init": {
         "title": "Smart Ventilation opties",
-        "description": "De belangrijkste instellingen. Geavanceerde PID-afstelling blijft op veilige standaardwaarden.",
+        "description": "Woning-specifieke instellingen. Zomer/wintermodus komt van de geconfigureerde thermostaat; geavanceerde PID-afstelling blijft op veilige standaardwaarden.",
         "data": {
           "update_interval": "Update-interval (s)",
           "fan_min": "Minimum fansnelheid (%) - de fan gaat hier nooit onder",
@@ -33,10 +50,6 @@
           "base_max": "Basisventilatie maximum (%)",
           "rh_setpoint": "Doel luchtvochtigheid binnen (%)",
           "co2_setpoint": "Doel CO2 (ppm)",
-          "summer_max": "Zomergrens (%) als het buiten warmer en vochtiger is",
-          "night_min_indoor_temp": "Nachtkoeling pas als het binnen minstens (°C) is",
-          "winter_min_rh": "Winterbescherming onder deze luchtvochtigheid binnen (%)",
-          "winter_dry_rh": "Onder deze luchtvochtigheid binnen (%) naar het minimum",
           "shower_on_delta": "Douche-boost start bij dit verschil in luchtvochtigheid (badkamer t.o.v. binnen, %)",
           "shower_off_delta": "Douche-boost stopt onder dit verschil (%)",
           "shower_max_min": "Maximale duur van de douche-boost (min)",

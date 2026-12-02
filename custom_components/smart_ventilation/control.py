@@ -94,6 +94,7 @@ class Inputs:
     bathroom_humidity: float | None = None
     bathroom_temperature: float | None = None
     cooking_active: bool = False
+    hvac_mode: str | None = None
 
 
 @dataclass
@@ -211,17 +212,24 @@ class VentilationController:
 
         summer = False
         night = False
-        if ah_in is not None and ah_out is not None and t_in is not None and t_out is not None:
+        heating = False
+        if inputs.hvac_mode == "cool":
+            summer = True
+        elif inputs.hvac_mode == "heat":
+            heating = True
+        elif ah_in is not None and ah_out is not None and t_in is not None and t_out is not None:
             if ah_out > ah_in + s.ah_margin and t_out > t_in + s.temp_margin:
                 summer = True
-            elif t_out < t_in - s.temp_margin and t_in >= s.night_min_indoor_temp:
-                night = True
+            elif t_out < t_in - s.temp_margin:
+                if t_in >= s.night_min_indoor_temp:
+                    night = True
+                heating = True
 
         if summer:
             base = min(base, s.summer_max)
-        elif rh_in is not None and rh_in < s.winter_dry_rh:
+        elif heating and rh_in is not None and rh_in < s.winter_dry_rh:
             base = s.fan_min
-        elif rh_in is not None and rh_in < s.winter_min_rh:
+        elif heating and rh_in is not None and rh_in < s.winter_min_rh:
             base = min(base, s.winter_max)
 
         if inputs.indoor_co2 is not None:
@@ -295,7 +303,7 @@ class VentilationController:
             mode = MODE_SUMMER
         elif night:
             mode = MODE_NIGHT
-        elif rh_in is not None and rh_in < s.winter_min_rh:
+        elif heating and rh_in is not None and rh_in < s.winter_min_rh:
             mode = MODE_WINTER
         elif co2_floor > base + 0.5:
             mode = MODE_CO2

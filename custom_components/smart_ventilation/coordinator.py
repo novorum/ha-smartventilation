@@ -21,6 +21,7 @@ from .const import (
     CONF_INDOOR_TEMPERATURE,
     CONF_OUTDOOR_HUMIDITY,
     CONF_OUTDOOR_TEMPERATURE,
+    CONF_THERMOSTAT,
     DEFAULT_COOK_ACTIVE_STATES,
     DEFAULTS,
     DOMAIN,
@@ -45,6 +46,21 @@ def _state_float(hass: HomeAssistant, entity_id: str | None) -> float | None:
         return float(state.state)
     except ValueError:
         return None
+
+
+def _hvac_mode(hass: HomeAssistant, entity_id: str | None) -> str | None:
+    """Return 'heat' or 'cool' from a climate entity, or None if unavailable."""
+    if not entity_id:
+        return None
+    state = hass.states.get(entity_id)
+    if state is None or state.state in ("unknown", "unavailable", ""):
+        return None
+    action = str(state.attributes.get("hvac_action", "")).lower()
+    if action in ("heating", "cooling"):
+        return "heat" if action == "heating" else "cool"
+    if state.state in ("heat", "cool"):
+        return state.state
+    return None
 
 
 class SmartVentilationCoordinator(DataUpdateCoordinator[Output]):
@@ -97,6 +113,7 @@ class SmartVentilationCoordinator(DataUpdateCoordinator[Output]):
             bathroom_humidity=_state_float(self.hass, data.get(CONF_BATHROOM_HUMIDITY)),
             bathroom_temperature=_state_float(self.hass, data.get(CONF_BATHROOM_TEMPERATURE)),
             cooking_active=cooking_active,
+            hvac_mode=_hvac_mode(self.hass, data.get(CONF_THERMOSTAT)),
         )
 
     async def _async_update_data(self) -> Output:

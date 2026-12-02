@@ -13,7 +13,24 @@
           "bathroom_humidity": "Bathroom humidity (optional)",
           "bathroom_temperature": "Bathroom temperature (optional)",
           "cooking_entities": "Cooking appliances (optional, multiple)",
-          "fan": "Ventilation fan (optional)"
+          "fan": "Ventilation fan (optional)",
+          "thermostat": "Thermostat (climate, optional) - its heating/cooling mode sets summer/winter"
+        }
+      },
+      "reconfigure": {
+        "title": "Smart Ventilation - reassign entities",
+        "description": "Change the sensors, fan or thermostat. The integration reloads with the new assignment.",
+        "data": {
+          "indoor_temperature": "Indoor temperature",
+          "indoor_humidity": "Indoor humidity",
+          "outdoor_temperature": "Outdoor temperature",
+          "outdoor_humidity": "Outdoor humidity",
+          "indoor_co2": "Indoor CO2 (optional)",
+          "bathroom_humidity": "Bathroom humidity (optional)",
+          "bathroom_temperature": "Bathroom temperature (optional)",
+          "cooking_entities": "Cooking appliances (optional, multiple)",
+          "fan": "Ventilation fan (optional)",
+          "thermostat": "Thermostat (climate, optional) - its heating/cooling mode sets summer/winter"
         }
       }
     },
@@ -25,7 +42,7 @@
     "step": {
       "init": {
         "title": "Smart Ventilation options",
-        "description": "The most relevant settings. Advanced PID tuning stays at safe defaults.",
+        "description": "House-specific settings. Summer/winter mode comes from the configured thermostat; advanced PID tuning stays at safe defaults.",
         "data": {
           "update_interval": "Update interval (s)",
           "fan_min": "Minimum fan speed (%) - fan never goes below this",
@@ -33,10 +50,6 @@
           "base_max": "Base ventilation maximum (%)",
           "rh_setpoint": "Indoor humidity setpoint (%)",
           "co2_setpoint": "CO2 setpoint (ppm)",
-          "summer_max": "Summer cap (%) when outside is warmer and more humid",
-          "night_min_indoor_temp": "Night cooling only when indoor temperature is at least (°C)",
-          "winter_min_rh": "Winter protection below this indoor humidity (%)",
-          "winter_dry_rh": "Below this indoor humidity (%) go to the minimum",
           "shower_on_delta": "Shower boost starts at this bathroom-vs-indoor humidity difference (%)",
           "shower_off_delta": "Shower boost ends below this difference (%)",
           "shower_max_min": "Maximum shower boost duration (min)",

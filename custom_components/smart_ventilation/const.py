@@ -17,6 +17,7 @@ CONF_BATHROOM_HUMIDITY: Final = "bathroom_humidity"
 CONF_BATHROOM_TEMPERATURE: Final = "bathroom_temperature"
 CONF_COOKING_ENTITIES: Final = "cooking_entities"
 CONF_FAN: Final = "fan"
+CONF_THERMOSTAT: Final = "thermostat"
 
 # Options
 CONF_UPDATE_INTERVAL: Final = "update_interval"

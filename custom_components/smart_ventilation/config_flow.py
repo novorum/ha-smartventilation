@@ -26,6 +26,7 @@ from .const import (
     CONF_INDOOR_TEMPERATURE,
     CONF_OUTDOOR_HUMIDITY,
     CONF_OUTDOOR_TEMPERATURE,
+    CONF_THERMOSTAT,
     DEFAULTS,
     DOMAIN,
 )
@@ -41,8 +42,9 @@ def _number_option(key: str, options: dict, minimum: float, maximum: float, step
     )
 
 
-# Only the user-relevant options are exposed; PID gains and margins keep their
-# safe defaults (see DEFAULTS in const.py).
+# Only house-specific options are exposed; season (summer/winter) comes from
+# the configured thermostat and PID gains/margins keep their safe defaults
+# (see DEFAULTS in const.py).
 _NUMBER_OPTIONS = [
     ("update_interval", 5, 600, 5),
     ("fan_min", 1, 100, 1),
@@ -50,10 +52,6 @@ _NUMBER_OPTIONS = [
     ("base_max", 1, 100, 1),
     ("rh_setpoint", 20, 80, 1),
     ("co2_setpoint", 400, 5000, 10),
-    ("summer_max", 1, 100, 1),
-    ("night_min_indoor_temp", 15, 30, 0.5),
-    ("winter_min_rh", 20, 70, 1),
-    ("winter_dry_rh", 15, 60, 1),
     ("shower_on_delta", 1, 40, 1),
     ("shower_off_delta", 0, 30, 1),
     ("shower_max_min", 5, 240, 5),
@@ -62,6 +60,83 @@ _NUMBER_OPTIONS = [
     ("cook_boost", 10, 100, 1),
     ("cook_cooldown_min", 0, 240, 5),
 ]
+
+
+def _entity_schema(defaults: dict | None = None) -> vol.Schema:
+    """Build the entity-assignment schema, prefilled from defaults when given."""
+    defaults = defaults or {}
+
+    def field(key: str, selector, required: bool = False):
+        if required and key not in defaults:
+            return (vol.Required(key), selector)
+        return (vol.Optional(key, default=defaults.get(key)), selector)
+
+    return vol.Schema(
+        {
+            field(
+                CONF_INDOOR_TEMPERATURE,
+                EntitySelector(
+                    EntitySelectorConfig(domain="sensor", device_class=SensorDeviceClass.TEMPERATURE)
+                ),
+                required=True,
+            ),
+            field(
+                CONF_INDOOR_HUMIDITY,
+                EntitySelector(
+                    EntitySelectorConfig(domain="sensor", device_class=SensorDeviceClass.HUMIDITY)
+                ),
+                required=True,
+            ),
+            field(
+                CONF_OUTDOOR_TEMPERATURE,
+                EntitySelector(
+                    EntitySelectorConfig(domain="sensor", device_class=SensorDeviceClass.TEMPERATURE)
+                ),
+                required=True,
+            ),
+            field(
+                CONF_OUTDOOR_HUMIDITY,
+                EntitySelector(
+                    EntitySelectorConfig(domain="sensor", device_class=SensorDeviceClass.HUMIDITY)
+                ),
+                required=True,
+            ),
+            field(
+                CONF_INDOOR_CO2,
+                EntitySelector(
+                    EntitySelectorConfig(domain="sensor", device_class=SensorDeviceClass.CO2)
+                ),
+            ),
+            field(
+                CONF_BATHROOM_HUMIDITY,
+                EntitySelector(
+                    EntitySelectorConfig(domain="sensor", device_class=SensorDeviceClass.HUMIDITY)
+                ),
+            ),
+            field(
+                CONF_BATHROOM_TEMPERATURE,
+                EntitySelector(
+                    EntitySelectorConfig(domain="sensor", device_class=SensorDeviceClass.TEMPERATURE)
+                ),
+            ),
+            field(
+                CONF_COOKING_ENTITIES,
+                EntitySelector(
+                    EntitySelectorConfig(
+                        domain=["sensor", "binary_sensor", "switch"], multiple=True
+                    )
+                ),
+            ),
+            field(
+                CONF_FAN,
+                EntitySelector(EntitySelectorConfig(domain="fan")),
+            ),
+            field(
+                CONF_THERMOSTAT,
+                EntitySelector(EntitySelectorConfig(domain="climate")),
+            ),
+        }
+    )
 
 
 class SmartVentilationConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -77,40 +152,16 @@ class SmartVentilationConfigFlow(ConfigFlow, domain=DOMAIN):
             self._abort_if_unique_id_configured()
             return self.async_create_entry(title="Smart Ventilation", data=user_input)
 
-        schema = vol.Schema(
-            {
-                vol.Required(CONF_INDOOR_TEMPERATURE): EntitySelector(
-                    EntitySelectorConfig(domain="sensor", device_class=SensorDeviceClass.TEMPERATURE)
-                ),
-                vol.Required(CONF_INDOOR_HUMIDITY): EntitySelector(
-                    EntitySelectorConfig(domain="sensor", device_class=SensorDeviceClass.HUMIDITY)
-                ),
-                vol.Required(CONF_OUTDOOR_TEMPERATURE): EntitySelector(
-                    EntitySelectorConfig(domain="sensor", device_class=SensorDeviceClass.TEMPERATURE)
-                ),
-                vol.Required(CONF_OUTDOOR_HUMIDITY): EntitySelector(
-                    EntitySelectorConfig(domain="sensor", device_class=SensorDeviceClass.HUMIDITY)
-                ),
-                vol.Optional(CONF_INDOOR_CO2): EntitySelector(
-                    EntitySelectorConfig(domain="sensor", device_class=SensorDeviceClass.CO2)
-                ),
-                vol.Optional(CONF_BATHROOM_HUMIDITY): EntitySelector(
-                    EntitySelectorConfig(domain="sensor", device_class=SensorDeviceClass.HUMIDITY)
-                ),
-                vol.Optional(CONF_BATHROOM_TEMPERATURE): EntitySelector(
-                    EntitySelectorConfig(domain="sensor", device_class=SensorDeviceClass.TEMPERATURE)
-                ),
-                vol.Optional(CONF_COOKING_ENTITIES): EntitySelector(
-                    EntitySelectorConfig(
-                        domain=["sensor", "binary_sensor", "switch"], multiple=True
-                    )
-                ),
-                vol.Optional(CONF_FAN): EntitySelector(
-                    EntitySelectorConfig(domain="fan")
-                ),
-            }
+        return self.async_show_form(step_id="user", data_schema=_entity_schema())
+
+    async def async_step_reconfigure(self, user_input: dict | None = None):
+        """Allow re-assigning the sensors and fan after the initial setup."""
+        entry = self._get_reconfigure_entry()
+        if user_input is not None:
+            return self.async_update_reload_and_abort(entry, data=user_input)
+        return self.async_show_form(
+            step_id="reconfigure", data_schema=_entity_schema(entry.data)
         )
-        return self.async_show_form(step_id="user", data_schema=schema)
 
     @staticmethod
     def async_get_options_flow(config_entry: ConfigEntry) -> SmartVentilationOptionsFlow:
