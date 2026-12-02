@@ -136,3 +136,59 @@ def _entity_schema(defaults: dict | None = None) -> vol.Schema:
         EntitySelector(EntitySelectorConfig(domain="climate")),
     )
     return vol.Schema(schema)
+
+
+class SmartVentilationConfigFlow(ConfigFlow, domain=DOMAIN):
+    """Handle the initial config flow: assign sensors and the fan."""
+
+    VERSION = 1
+
+    async def async_step_user(self, user_input: dict | None = None):
+        """Ask for the entities to use."""
+        if user_input is not None:
+            unique = user_input.get(CONF_INDOOR_HUMIDITY) or user_input.get(CONF_FAN) or DOMAIN
+            await self.async_set_unique_id(unique)
+            self._abort_if_unique_id_configured()
+            return self.async_create_entry(title="Smart Ventilation", data=user_input)
+
+        return self.async_show_form(step_id="user", data_schema=_entity_schema())
+
+    async def async_step_reconfigure(self, user_input: dict | None = None):
+        """Allow re-assigning the sensors and fan after the initial setup."""
+        entry = self._get_reconfigure_entry()
+        if user_input is not None:
+            return self.async_update_reload_and_abort(entry, data=user_input)
+        return self.async_show_form(
+            step_id="reconfigure", data_schema=_entity_schema(entry.data)
+        )
+
+    @staticmethod
+    def async_get_options_flow(config_entry: ConfigEntry) -> SmartVentilationOptionsFlow:
+        """Return the options flow."""
+        return SmartVentilationOptionsFlow(config_entry)
+
+
+class SmartVentilationOptionsFlow(OptionsFlow):
+    """Handle the options flow: all tuning parameters."""
+
+    def __init__(self, config_entry: ConfigEntry) -> None:
+        """Store the config entry."""
+        self._config_entry = config_entry
+
+    async def async_step_init(self, user_input: dict | None = None):
+        """Show the options form."""
+        if user_input is not None:
+            return self.async_create_entry(title="", data=user_input)
+
+        options = self._config_entry.options
+        pairs = [_number_option(key, options, lo, hi, step) for key, lo, hi, step in _NUMBER_OPTIONS]
+        pairs.append(
+            (
+                vol.Optional(
+                    CONF_COOK_ACTIVE_STATES,
+                    default=options.get(CONF_COOK_ACTIVE_STATES, DEFAULTS[CONF_COOK_ACTIVE_STATES]),
+                ),
+                TextSelector(),
+            )
+        )
+        return self.async_show_form(step_id="init", data_schema=vol.Schema(dict(pairs)))
