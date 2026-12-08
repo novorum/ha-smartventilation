@@ -52,6 +52,7 @@ _NUMBER_OPTIONS = [
     ("co2_setpoint", 400, 5000, 10),
     ("shower_on_delta", 1, 40, 1),
     ("shower_off_delta", 0, 30, 1),
+    ("shower_trend_on", 0, 500, 10),
     ("shower_max_min", 5, 240, 5),
     ("shower_boost_max", 10, 100, 1),
     ("shower_retrigger_cooldown_min", 0, 120, 5),
