@@ -21,6 +21,15 @@ from .const import (
     MODE_WINTER,
 )
 
+# Trend window for shower detection. The delta trend is computed over this
+# window instead of between two consecutive updates: every tracked input
+# change triggers a refresh, so updates can arrive seconds apart and the old
+# per-update trend turned 1% quantization noise into spikes of hundreds of
+# %/h. A real shower raises the delta by several % within a few minutes
+# (observed ~240 %/h over 5 min), while 1% noise over 5 min is only 12 %/h.
+TREND_WINDOW_S: float = 300.0
+TREND_MIN_SPAN_S: float = 60.0
+
 
 def absolute_humidity(temp_c: float, rh: float) -> float:
     """Return absolute humidity in g/m3 using the Magnus formula."""
@@ -162,7 +171,7 @@ class VentilationController:
 
     settings: Settings
     last_update: float | None = None
-    prev_delta: float | None = None
+    delta_hist: list[tuple[float, float]] = field(default_factory=list)
     shower_active: bool = False
     shower_since: float = 0.0
     shower_off_since: float | None = None
@@ -245,9 +254,15 @@ class VentilationController:
         trend = 0.0
         if inputs.bathroom_humidity is not None and rh_in is not None:
             delta = inputs.bathroom_humidity - rh_in
-            if self.prev_delta is not None and dt > 0:
-                trend = (delta - self.prev_delta) / dt * 3600.0
-            self.prev_delta = delta
+            self.delta_hist.append((now, delta))
+            cutoff = now - TREND_WINDOW_S
+            while len(self.delta_hist) > 1 and self.delta_hist[0][0] < cutoff:
+                self.delta_hist.pop(0)
+            if len(self.delta_hist) >= 2:
+                t0, d0 = self.delta_hist[0]
+                span = now - t0
+                if span >= TREND_MIN_SPAN_S:
+                    trend = (delta - d0) / span * 3600.0
 
         bath_temp_trigger = (
             inputs.bathroom_temperature is not None
@@ -256,17 +271,28 @@ class VentilationController:
         )
 
         if delta is not None:
+            first_trigger = self.shower_off_since is None
             retrigger_allowed = (
-                self.shower_off_since is None
+                first_trigger
                 or now - self.shower_off_since >= s.shower_retrigger_cooldown_min * 60.0
             )
-            if not self.shower_active and retrigger_allowed and (
-                delta >= s.shower_on_delta
-                or (trend >= s.shower_trend_on and delta >= s.shower_off_delta)
-                or bath_temp_trigger
-            ):
-                self.shower_active = True
-                self.shower_since = now
+            if not self.shower_active and retrigger_allowed:
+                if first_trigger:
+                    starts = (
+                        delta >= s.shower_on_delta
+                        or (trend >= s.shower_trend_on and delta >= s.shower_off_delta)
+                        or bath_temp_trigger
+                    )
+                else:
+                    # After a completed boost only a clearly elevated delta
+                    # restarts it. A trend spike or a warm bathroom alone is
+                    # not enough: at night the delta baseline sits around the
+                    # off threshold and the old rules retriggered the boost
+                    # every cooldown, making it flap on and off for hours.
+                    starts = delta >= s.shower_on_delta
+                if starts:
+                    self.shower_active = True
+                    self.shower_since = now
             if self.shower_active:
                 if (delta < s.shower_off_delta and not bath_temp_trigger) or (
                     now - self.shower_since > s.shower_max_min * 60.0
@@ -295,7 +321,11 @@ class VentilationController:
 
         if manual > 0:
             mode = MODE_MANUAL
-        elif self.shower_active and shower_boost > 0:
+        elif self.shower_active:
+            # Stay in shower mode for the whole boost, even if the PID output
+            # momentarily clamps to 0 around the setpoint. The old
+            # "shower_boost > 0" check made the mode flip between shower and
+            # base while the boost was still active.
             mode = MODE_SHOWER
         elif cooking:
             mode = MODE_COOKING

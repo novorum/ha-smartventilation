@@ -48,6 +48,7 @@
           "co2_setpoint": "Doel CO2 (ppm)",
           "shower_on_delta": "Douche-boost start bij dit verschil in luchtvochtigheid (badkamer t.o.v. binnen, %)",
           "shower_off_delta": "Douche-boost stopt onder dit verschil (%)",
+          "shower_trend_on": "Douche-boost trenddrempel (%/h stijging van het verschil in luchtvochtigheid (badkamer t.o.v. binnen) binnen het trendvenster)",
           "shower_max_min": "Maximale duur van de douche-boost (min)",
           "shower_boost_max": "Maximale douche-boost (%)",
           "shower_retrigger_cooldown_min": "Afkoeltijd voordat de douche-boost opnieuw mag starten (min), voorkomt heen-en-weer op sensorgeluid",

@@ -1,0 +1,42 @@
+name: Release
+
+# Creates a git tag + GitHub Release for the version in manifest.json whenever
+# that manifest is pushed to main. HACS offers the newest GitHub Release as the
+# installable version, so bumping "version" in manifest.json is enough to
+# publish a new release. Can also be triggered manually (Actions tab).
+on:
+  push:
+    branches: [main]
+    paths: ["custom_components/smart_ventilation/manifest.json"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Read version from manifest.json
+        id: ver
+        run: |
+          echo "tag=v$(python3 -c "import json; print(json.load(open('custom_components/smart_ventilation/manifest.json'))['version'])")" >> "$GITHUB_OUTPUT"
+
+      - name: Create tag and release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ steps.ver.outputs.tag }}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release ${TAG} already exists, nothing to do."
+            exit 0
+          fi
+          NOTES=$(printf 'Automatic release %s of Smart Ventilation.\n\n%s' "$TAG" "${{ github.event.head_commit.message }}")
+          gh release create "$TAG" \
+            --target "${{ github.sha }}" \
+            --title "$TAG" \
+            --notes "$NOTES"
+          echo "Created release ${TAG}"

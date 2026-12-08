@@ -48,6 +48,7 @@
           "co2_setpoint": "CO2 setpoint (ppm)",
           "shower_on_delta": "Shower boost starts at this bathroom-vs-indoor humidity difference (%)",
           "shower_off_delta": "Shower boost ends below this difference (%)",
+          "shower_trend_on": "Shower boost trend trigger (%/h rise of the bathroom-vs-indoor difference over the trend window)",
           "shower_max_min": "Maximum shower boost duration (min)",
           "shower_boost_max": "Maximum shower boost (%)",
           "shower_retrigger_cooldown_min": "Cooldown after shower boost before it can retrigger (min), prevents flapping on sensor noise",

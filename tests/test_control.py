@@ -266,6 +266,55 @@ def test_missing_sensors_fall_back_safely():
     assert out.target >= 10
     assert out.mode == MODE_BASE
 
+def test_mode_stays_shower_while_active_even_when_boost_is_zero():
+    """While the boost is active the mode stays shower, even if the PID output
+    momentarily clamps to 0 (delta between off_delta and the setpoint)."""
+    c = VentilationController(Settings())
+    out, now = run(c, make_inputs(rh_in=50.0, bath_rh=70.0), cycles=1)
+    assert out.shower_active
+    # delta decays to 8: above off_delta (6) so the boost stays active, but
+    # below the setpoint (10) so the PID output eventually clamps to 0
+    out, _ = run(c, make_inputs(rh_in=50.0, bath_rh=58.0), start=now, cycles=3)
+    assert out.shower_active
+    assert out.shower_boost == 0.0
+    assert out.mode == MODE_SHOWER
+
+
+def test_windowed_trend_ignores_fast_sensor_noise():
+    """Fast +-1% wiggles in the delta must not look like a shower trend.
+
+    The old per-update trend turned 1% quantization noise arriving 30 s apart
+    into spikes of 120 %/h and triggered the boost on noise."""
+    c = VentilationController(Settings())
+    now = 0.0
+    out = None
+    for i in range(10):
+        bath = 60.0 if i % 2 == 0 else 61.0  # delta alternates 10 / 11
+        out, now = run(c, make_inputs(rh_in=50.0, bath_rh=bath), start=now, cycles=1)
+    assert not out.shower_active
+    assert out.shower_boost == 0.0
+    assert out.mode != MODE_SHOWER
+
+
+def test_after_off_retrigger_needs_on_delta_not_trend():
+    """After a finished boost and cooldown, only delta >= shower_on_delta
+    restarts the shower boost; a trend rise alone no longer retriggers."""
+    c = VentilationController(Settings(shower_retrigger_cooldown_min=15.0))
+    out, now = run(c, make_inputs(rh_in=50.0, bath_rh=70.0), cycles=1)
+    assert out.shower_active
+    out, now = run(c, make_inputs(rh_in=50.0, bath_rh=54.0), start=now, cycles=1)
+    assert not out.shower_active  # delta 4 < off_delta: boost ends
+    # cooldown (15 min) has passed; delta 8 is below on_delta (12) and must
+    # not retrigger even though it rose from 4
+    out, now = run(c, make_inputs(rh_in=50.0, bath_rh=58.0), start=now, step=1200.0, cycles=1)
+    assert not out.shower_active
+    assert out.shower_boost == 0.0
+    assert out.mode != MODE_SHOWER
+    # a clearly elevated delta does retrigger
+    out, _ = run(c, make_inputs(rh_in=50.0, bath_rh=63.0), start=now, cycles=1)
+    assert out.shower_active
+    assert out.mode == MODE_SHOWER
+
 
 if __name__ == "__main__":
     failures = 0

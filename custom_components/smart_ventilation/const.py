@@ -77,7 +77,9 @@ DEFAULT_SHOWER_SETPOINT: Final = 10.0
 DEFAULT_SHOWER_KP: Final = 4.0
 DEFAULT_SHOWER_KI: Final = 0.05
 DEFAULT_SHOWER_KD: Final = 0.5
-DEFAULT_SHOWER_TREND_ON: Final = 20.0
+# %/h rise of the bathroom-vs-indoor delta over the 300 s trend window.
+# A real shower rises ~240 %/h over 5 min; 1% sensor noise over 5 min is 12 %/h.
+DEFAULT_SHOWER_TREND_ON: Final = 60.0
 DEFAULT_SHOWER_MAX_MIN: Final = 75.0
 DEFAULT_SHOWER_BOOST_MAX: Final = 70.0
 DEFAULT_SHOWER_RETRIGGER_COOLDOWN_MIN: Final = 15.0
