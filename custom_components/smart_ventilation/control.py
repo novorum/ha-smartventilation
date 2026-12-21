@@ -19,6 +19,15 @@ from .const import (
     MODE_SHOWER,
     MODE_SUMMER,
     MODE_WINTER,
+    SHOWER_STATUS_ACTIVE,
+    SHOWER_STATUS_COOLDOWN,
+    SHOWER_STATUS_IDLE,
+    SHOWER_STATUS_MISSING,
+    SHOWER_STATUS_REARM,
+    SHOWER_STOP_HUMIDITY,
+    SHOWER_STOP_MAX,
+    SHOWER_STOP_NONE,
+    SHOWER_STOP_SENSOR,
 )
 
 # Trend window for shower detection. The delta trend is computed over this
@@ -29,6 +38,7 @@ from .const import (
 # (observed ~240 %/h over 5 min), while 1% noise over 5 min is only 12 %/h.
 TREND_WINDOW_S: float = 300.0
 TREND_MIN_SPAN_S: float = 60.0
+PID_RESET_GAP_S: float = 300.0
 
 
 def absolute_humidity(temp_c: float, rh: float) -> float:
@@ -139,6 +149,9 @@ class Settings:
     shower_max_min: float = DEFAULTS["shower_max_min"]
     shower_boost_max: float = DEFAULTS["shower_boost_max"]
     shower_retrigger_cooldown_min: float = DEFAULTS["shower_retrigger_cooldown_min"]
+    shower_rearm_delta: float = DEFAULTS["shower_rearm_delta"]
+    shower_rearm_clear_min: float = DEFAULTS["shower_rearm_clear_min"]
+    shower_missing_timeout_min: float = DEFAULTS["shower_missing_timeout_min"]
     bathroom_temp_delta: float = DEFAULTS["bathroom_temp_delta"]
     cook_boost: float = DEFAULTS["cook_boost"]
     cook_cooldown_min: float = DEFAULTS["cook_cooldown_min"]
@@ -158,6 +171,10 @@ class Output:
     ah_indoor: float | None
     ah_outdoor: float | None
     delta_rh: float | None
+    shower_status: str = SHOWER_STATUS_IDLE
+    shower_stop_reason: str = SHOWER_STOP_NONE
+    shower_rearm_remaining: float = 0.0
+    shower_missing_duration: float = 0.0
 
 
 def settings_from_options(options: dict) -> Settings:
@@ -175,6 +192,11 @@ class VentilationController:
     shower_active: bool = False
     shower_since: float = 0.0
     shower_off_since: float | None = None
+    shower_clear_since: float | None = None
+    shower_missing_since: float | None = None
+    shower_stop_reason: str = SHOWER_STOP_NONE
+    shower_rearm_remaining: float = 0.0
+    shower_missing_duration: float = 0.0
     cook_until: float = 0.0
     manual_boost_until: float = 0.0
     manual_boost: float = 0.0
@@ -201,6 +223,8 @@ class VentilationController:
         """Run one control cycle and return the resulting Output."""
         s = self.settings
         dt = 0.0 if self.last_update is None else max(now - self.last_update, 0.0)
+        if dt > PID_RESET_GAP_S:
+            self.pid_shower.reset()
         self.last_update = now
 
         rh_in = inputs.indoor_humidity
@@ -252,6 +276,7 @@ class VentilationController:
 
         delta: float | None = None
         trend = 0.0
+        previously_cleared = False
         if inputs.bathroom_humidity is not None and rh_in is not None:
             delta = inputs.bathroom_humidity - rh_in
             self.delta_hist.append((now, delta))
@@ -263,6 +288,28 @@ class VentilationController:
                 span = now - t0
                 if span >= TREND_MIN_SPAN_S:
                     trend = (delta - d0) / span * 3600.0
+            previously_cleared = (
+                self.shower_clear_since is not None
+                and now - self.shower_clear_since >= s.shower_rearm_clear_min * 60.0
+            )
+            if delta < s.shower_rearm_delta:
+                if self.shower_clear_since is None:
+                    self.shower_clear_since = now
+            else:
+                self.shower_clear_since = None
+            if self.shower_missing_since is not None:
+                self.shower_missing_since = None
+                self.pid_shower.reset()
+            self.shower_missing_duration = 0.0
+        else:
+            self.delta_hist.clear()
+            self.shower_clear_since = None
+            if self.shower_active or self.shower_missing_since is not None:
+                if self.shower_missing_since is None:
+                    self.shower_missing_since = now
+                self.shower_missing_duration = (now - self.shower_missing_since) / 60.0
+            else:
+                self.shower_missing_duration = 0.0
 
         bath_temp_trigger = (
             inputs.bathroom_temperature is not None
@@ -270,13 +317,22 @@ class VentilationController:
             and inputs.bathroom_temperature - t_in >= s.bathroom_temp_delta
         )
 
-        if delta is not None:
-            first_trigger = self.shower_off_since is None
-            retrigger_allowed = (
+        first_trigger = self.shower_off_since is None
+        cooldown_remaining = (
+            0.0
+            if first_trigger
+            else max(
+                0.0,
+                s.shower_retrigger_cooldown_min * 60.0 - (now - self.shower_off_since),
+            ) / 60.0
+        )
+        if delta is not None and not self.shower_active:
+            clear_allowed = (
                 first_trigger
-                or now - self.shower_off_since >= s.shower_retrigger_cooldown_min * 60.0
+                or s.shower_rearm_clear_min <= 0.0
+                or previously_cleared
             )
-            if not self.shower_active and retrigger_allowed:
+            if cooldown_remaining <= 0.0 and clear_allowed:
                 if first_trigger:
                     starts = (
                         delta >= s.shower_on_delta
@@ -284,22 +340,71 @@ class VentilationController:
                         or bath_temp_trigger
                     )
                 else:
-                    # After a completed boost only a clearly elevated delta
-                    # restarts it. A trend spike or a warm bathroom alone is
-                    # not enough: at night the delta baseline sits around the
-                    # off threshold and the old rules retriggered the boost
-                    # every cooldown, making it flap on and off for hours.
                     starts = delta >= s.shower_on_delta
                 if starts:
                     self.shower_active = True
                     self.shower_since = now
-            if self.shower_active:
-                if (delta < s.shower_off_delta and not bath_temp_trigger) or (
-                    now - self.shower_since > s.shower_max_min * 60.0
-                ):
-                    self.shower_active = False
-                    self.shower_off_since = now
+                    self.shower_stop_reason = SHOWER_STOP_NONE
+                    self.shower_clear_since = None
+                    self.shower_missing_since = None
+                    self.shower_missing_duration = 0.0
                     self.pid_shower.reset()
+
+        stop_reason = None
+        if self.shower_active:
+            if self.shower_missing_duration > s.shower_missing_timeout_min:
+                stop_reason = SHOWER_STOP_SENSOR
+            elif now - self.shower_since > s.shower_max_min * 60.0:
+                stop_reason = SHOWER_STOP_MAX
+            elif delta is not None and delta < s.shower_off_delta and not bath_temp_trigger:
+                stop_reason = SHOWER_STOP_HUMIDITY
+            if stop_reason is not None:
+                self.shower_active = False
+                self.shower_off_since = now
+                self.shower_stop_reason = stop_reason
+                self.shower_clear_since = (
+                    now
+                    if delta is not None and delta < s.shower_rearm_delta
+                    else None
+                )
+                self.pid_shower.reset()
+
+        first_trigger = self.shower_off_since is None
+        cooldown_remaining = (
+            0.0
+            if first_trigger
+            else max(
+                0.0,
+                s.shower_retrigger_cooldown_min * 60.0 - (now - self.shower_off_since),
+            ) / 60.0
+        )
+        if self.shower_active or first_trigger:
+            rearm_remaining = 0.0
+        else:
+            if s.shower_rearm_clear_min <= 0.0:
+                clear_remaining = 0.0
+            elif self.shower_clear_since is None:
+                clear_remaining = s.shower_rearm_clear_min
+            else:
+                clear_remaining = max(
+                    0.0,
+                    s.shower_rearm_clear_min * 60.0 - (now - self.shower_clear_since),
+                ) / 60.0
+            rearm_remaining = max(cooldown_remaining, clear_remaining)
+        self.shower_rearm_remaining = rearm_remaining
+
+        if delta is None and (self.shower_active or self.shower_missing_since is not None):
+            shower_status = SHOWER_STATUS_MISSING
+        elif self.shower_active:
+            shower_status = SHOWER_STATUS_ACTIVE
+        elif first_trigger:
+            shower_status = SHOWER_STATUS_IDLE
+        elif cooldown_remaining > 0.0:
+            shower_status = SHOWER_STATUS_COOLDOWN
+        elif rearm_remaining > 0.0:
+            shower_status = SHOWER_STATUS_REARM
+        else:
+            shower_status = SHOWER_STATUS_IDLE
 
         if self.shower_active and delta is not None:
             shower_boost = self.pid_shower.update(delta, dt)
@@ -351,4 +456,8 @@ class VentilationController:
             ah_indoor=ah_in,
             ah_outdoor=ah_out,
             delta_rh=delta,
+            shower_status=shower_status,
+            shower_stop_reason=self.shower_stop_reason,
+            shower_rearm_remaining=rearm_remaining,
+            shower_missing_duration=self.shower_missing_duration,
         )

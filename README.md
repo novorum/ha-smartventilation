@@ -13,7 +13,7 @@ Custom Home Assistant integration that controls **one mechanical ventilation fan
 | ☀️ Summer, outside warmer **and** more humid (absolute humidity) | Cap ventilation — no warm humid air pulled in |
 | 🌙 Evening/night, outside cooler than inside (house warm) | Night cooling — extra ventilation allowed |
 | ❄️ Winter, indoor humidity low | Reduce ventilation — indoor air must not get too dry |
-| 🚿 Showering (bathroom RH rises vs. indoor) | Boost, scaled by how humid the bathroom gets |
+| 🚿 Showering (bathroom RH rises vs. indoor) | Boost, scaled by how humid the bathroom gets; re-arm requires a clear period and sensor dropouts end stale boosts |
 | 🍳 Cooking (configurable appliances active) | Boost (configurable level + cooldown) |
 | 🫁 High indoor CO2 (optional sensor) | Health floor — fresh air always guaranteed |
 | 🔌 Always | Fan never below `fan_min` (default 10%) — never off |
@@ -37,7 +37,7 @@ Custom Home Assistant integration that controls **one mechanical ventilation fan
 
 After setup you can re-assign all entities any time via **Reconfigure** on the integration entry; it reloads automatically with the new assignment.
 
-The relevant settings live in **Configure** (options) and are house-specific only: update interval, `fan_min`, base range, indoor-humidity and CO2 setpoints, shower boost (start/stop difference, level, max duration, retrigger cooldown), cooking boost + cooldown + active states. Summer/winter mode comes from the configured thermostat; advanced PID gains and climate margins stay at safe defaults.
+The relevant settings live in **Configure** (options) and are house-specific only: update interval, `fan_min`, base range, indoor-humidity and CO2 setpoints, shower boost (start/stop difference, level, max duration, retrigger cooldown, re-arm delta + clear time, sensor-loss timeout), cooking boost + cooldown + active states. Summer/winter mode comes from the configured thermostat; advanced PID gains and climate margins stay at safe defaults.
 
 ## 📊 Sensors
 
@@ -47,6 +47,10 @@ The relevant settings live in **Configure** (options) and are house-specific onl
 | `sensor.smart_ventilation_target_speed` | `mdi:fan-chevron-up` | computed fan target (%) |
 | `sensor.smart_ventilation_indoor_absolute_humidity` | `mdi:water-percent` | indoor absolute humidity (g/m³, 1 decimal) |
 | `sensor.smart_ventilation_outdoor_absolute_humidity` | `mdi:water-outline` | outdoor absolute humidity (g/m³, 1 decimal) |
+| `sensor.smart_ventilation_shower_status` | `mdi:shower` | idle, active, cooldown, re-arm wait or sensor missing |
+| `sensor.smart_ventilation_shower_stop_reason` | `mdi:shower-head` | none, humidity cleared, max duration or sensor lost |
+| `sensor.smart_ventilation_shower_rearm_remaining` | `mdi:timer-sand` | minimum time before shower re-arm (minutes) |
+| `sensor.smart_ventilation_shower_missing_duration` | `mdi:timer-alert` | duration of bathroom data loss during/after a boost (minutes) |
 
 ## 🛠️ Service
 
@@ -58,7 +62,7 @@ Control logic (`control.py`) has no HA imports and is unit tested:
 
 ```bash
 pip install -r requirements_test.txt
-pytest tests/    # 15 tests
+pytest tests/    # 30 tests
 ```
 
 ## 📄 License
