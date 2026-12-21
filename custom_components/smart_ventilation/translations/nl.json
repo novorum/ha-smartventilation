@@ -55,6 +55,9 @@
           "cook_boost": "Kook-boost (%)",
           "cook_cooldown_min": "Naloop kook-boost nadat het apparaat stopt (min)",
           "cook_active_states": "Kommagescheiden statussen die 'koken' betekenen",
+          "shower_rearm_delta": "Badkamer-minus-binnen-luchtvochtigheid waaronder de douche-boost weer mag starten (%)",
+          "shower_rearm_clear_min": "Aanhoudende periode met lage luchtvochtigheid voordat de douche-boost weer mag starten (min)",
+          "shower_missing_timeout_min": "Stop de douche-boost nadat badkamerdata zo lang ontbreekt (min)",
           "humidity_on_rh": "Vochtverwijdering start bij deze luchtvochtigheid binnen (%)",
           "humidity_off_rh": "Vochtverwijdering stopt onder deze luchtvochtigheid binnen (%)",
           "humidity_max": "Maximale fansnelheid voor vochtverwijdering (%)",
@@ -87,6 +90,31 @@
       },
       "outdoor_absolute_humidity": {
         "name": "Absolute vochtigheid buiten"
+      },
+      "shower_status": {
+        "name": "Douchestatus",
+        "state": {
+          "idle": "Inactief / gereed",
+          "active": "Boost actief",
+          "cooldown": "Afkoeltijd",
+          "rearm wait": "Wachten op lage luchtvochtigheid",
+          "sensor missing": "Sensor ontbreekt"
+        }
+      },
+      "shower_stop_reason": {
+        "name": "Reden douche-stop",
+        "state": {
+          "none": "Geen",
+          "humidity cleared": "Luchtvochtigheid gedaald",
+          "max duration": "Maximale duur",
+          "sensor lost": "Sensor verloren"
+        }
+      },
+      "shower_rearm_remaining": {
+        "name": "Resterende tijd douche-herstart"
+      },
+      "shower_missing_duration": {
+        "name": "Duur ontbrekende badkamerdata"
       },
       "humidity_override": {
         "name": "Vochtverwijdering",

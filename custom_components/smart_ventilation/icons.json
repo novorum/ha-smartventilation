@@ -5,6 +5,10 @@
       "target_speed": { "default": "mdi:fan-chevron-up" },
       "indoor_absolute_humidity": { "default": "mdi:water-percent" },
       "outdoor_absolute_humidity": { "default": "mdi:water-outline" },
+      "shower_status": { "default": "mdi:shower" },
+      "shower_stop_reason": { "default": "mdi:shower-head" },
+      "shower_rearm_remaining": { "default": "mdi:timer-sand" },
+      "shower_missing_duration": { "default": "mdi:timer-alert" },
       "humidity_override": { "default": "mdi:air-filter" },
       "drying_potential": { "default": "mdi:weather-windy" }
     }
