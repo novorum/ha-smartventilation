@@ -57,7 +57,11 @@
           "cook_active_states": "Comma-separated states that mean 'cooking'",
           "shower_rearm_delta": "Bathroom-vs-indoor difference below which the shower boost can re-arm (%)",
           "shower_rearm_clear_min": "Continuous clear time required before shower re-arm (min)",
-          "shower_missing_timeout_min": "Stop shower boost after bathroom data is missing for this long (min)"
+          "shower_missing_timeout_min": "Stop shower boost after bathroom data is missing for this long (min)",
+          "humidity_on_rh": "High-humidity removal starts at indoor RH (%)",
+          "humidity_off_rh": "High-humidity removal stops below indoor RH (%)",
+          "humidity_max": "High-humidity removal fan cap (%)",
+          "humidity_min_dwell_min": "Minimum high-humidity removal dwell time (min)"
         }
       }
     }
@@ -74,7 +78,8 @@
           "winter - dry protection": "Winter (dry-air protection)",
           "boost - shower": "Shower boost",
           "boost - cooking": "Cooking boost",
-          "manual boost": "Manual boost"
+          "manual boost": "Manual boost",
+          "humidity - removal": "Humidity removal"
         }
       },
       "target_speed": {
@@ -110,6 +115,16 @@
       },
       "shower_missing_duration": {
         "name": "Bathroom data missing duration"
+      },
+      "humidity_override": {
+        "name": "High-humidity removal",
+        "state": {
+          "active": "Active",
+          "inactive": "Inactive"
+        }
+      },
+      "drying_potential": {
+        "name": "Drying potential"
       }
     }
   },

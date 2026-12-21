@@ -8,7 +8,9 @@
       "shower_status": { "default": "mdi:shower" },
       "shower_stop_reason": { "default": "mdi:shower-head" },
       "shower_rearm_remaining": { "default": "mdi:timer-sand" },
-      "shower_missing_duration": { "default": "mdi:timer-alert" }
+      "shower_missing_duration": { "default": "mdi:timer-alert" },
+      "humidity_override": { "default": "mdi:air-filter" },
+      "drying_potential": { "default": "mdi:weather-windy" }
     }
   },
   "services": {
