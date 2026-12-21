@@ -112,6 +112,8 @@ class Settings:
 
     update_interval: float = DEFAULTS["update_interval"]
     fan_min: float = DEFAULTS["fan_min"]
+    fan_deadband: float = DEFAULTS["fan_deadband"]
+    fan_command_interval: float = DEFAULTS["fan_command_interval"]
     base_min: float = DEFAULTS["base_min"]
     base_max: float = DEFAULTS["base_max"]
     rh_setpoint: float = DEFAULTS["rh_setpoint"]

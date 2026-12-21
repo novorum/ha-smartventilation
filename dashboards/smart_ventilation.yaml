@@ -1,0 +1,46 @@
+title: Smart Ventilation
+views:
+  - title: "🌀 Ventilation"
+    cards:
+      - type: markdown
+        content: >
+          **Legend:** 🔵 measured climate · 🟣 fan target · 🟢 humidity removal ·
+          🟥🚿 shower boost · 🟧⚠️ sensor gap or re-arm wait · ❄️ winter protection
+      - type: entities
+        title: "🟣 Current output"
+        entities:
+          - entity: sensor.smart_ventilation_mode
+            name: "🟣 Mode"
+          - entity: sensor.smart_ventilation_target_speed
+            name: "🟣 Target speed"
+          - entity: sensor.smart_ventilation_humidity_override
+            name: "🟢 Humidity removal"
+          - entity: sensor.smart_ventilation_shower_status
+            name: "🟥🚿 Shower status"
+      - type: history-graph
+        title: "🔵 Absolute humidity and drying potential"
+        hours_to_show: 24
+        entities:
+          - entity: sensor.smart_ventilation_indoor_absolute_humidity
+            name: "🔵 Indoor AH"
+          - entity: sensor.smart_ventilation_outdoor_absolute_humidity
+            name: "🔵 Outdoor AH"
+          - entity: sensor.smart_ventilation_drying_potential
+            name: "🟢 Drying potential"
+      - type: history-graph
+        title: "🟣 Fan target"
+        hours_to_show: 24
+        entities:
+          - entity: sensor.smart_ventilation_target_speed
+            name: "🟣 Target %"
+      - type: entities
+        title: "🟧⚠️ Shower diagnostics"
+        entities:
+          - entity: sensor.smart_ventilation_shower_stop_reason
+            name: "Stop reason"
+          - entity: sensor.smart_ventilation_shower_rearm_remaining
+            name: "Re-arm remaining"
+          - entity: sensor.smart_ventilation_shower_missing_duration
+            name: "Sensor missing"
+          - entity: sensor.smart_ventilation_drying_potential
+            name: "🟢 Drying potential"

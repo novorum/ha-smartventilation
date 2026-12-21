@@ -25,6 +25,7 @@ from .const import (
     DOMAIN,
 )
 from .control import Inputs, Output, VentilationController, settings_from_options
+from .fan import FanCommandRateLimiter
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -97,8 +98,13 @@ class SmartVentilationCoordinator(DataUpdateCoordinator[Output]):
         if isinstance(active_states, str):
             active_states = [s.strip().lower() for s in active_states.split(",") if s.strip()]
         self.cook_active_states = {str(s).lower() for s in active_states}
-        self._last_applied: int | None = None
-        self._last_apply: float = 0.0
+        self.fan_rate_limiter = FanCommandRateLimiter(
+            deadband=float(entry.options.get("fan_deadband", DEFAULTS["fan_deadband"])),
+            command_interval=float(
+                entry.options.get("fan_command_interval", DEFAULTS["fan_command_interval"])
+            ),
+            reapply_interval=FAN_REAPPLY_SECONDS,
+        )
 
     def now(self) -> float:
         """Return a monotonic timestamp for the controller."""
@@ -143,7 +149,7 @@ class SmartVentilationCoordinator(DataUpdateCoordinator[Output]):
         if not self.fan_entity_id:
             return
         now = time.monotonic()
-        if output.target == self._last_applied and now - self._last_apply < FAN_REAPPLY_SECONDS:
+        if not self.fan_rate_limiter.should_apply(output.target, output.mode, now):
             return
         await self.hass.services.async_call(
             FAN_SERVICE,
@@ -151,5 +157,4 @@ class SmartVentilationCoordinator(DataUpdateCoordinator[Output]):
             {"entity_id": self.fan_entity_id, "percentage": output.target},
             blocking=True,
         )
-        self._last_applied = output.target
-        self._last_apply = now
+        self.fan_rate_limiter.mark_applied(output.target, now)

@@ -37,7 +37,9 @@ Custom Home Assistant integration that controls **one mechanical ventilation fan
 
 After setup you can re-assign all entities any time via **Reconfigure** on the integration entry; it reloads automatically with the new assignment.
 
-The relevant settings live in **Configure** (options) and are house-specific only: update interval, `fan_min`, base range, indoor-humidity and CO2 setpoints, shower boost (start/stop difference, level, max duration, retrigger cooldown), cooking boost + cooldown + active states. Summer/winter mode comes from the configured thermostat; advanced PID gains and climate margins stay at safe defaults.
+The relevant settings live in **Configure** (options) and are house-specific only: update interval, `fan_min`, fan deadband + command interval, base range, indoor-humidity and CO2 setpoints, shower boost (start/stop difference, level, max duration, retrigger cooldown), cooking boost + cooldown + active states. Summer/winter mode comes from the configured thermostat; advanced PID gains and climate margins stay at safe defaults.
+
+Normal fan changes use a 2-point deadband and a 60-second minimum command interval by default. Manual and CO2 demands bypass this smoothing; identical targets are reapplied every five minutes.
 
 ## 📊 Sensors
 
@@ -47,6 +49,10 @@ The relevant settings live in **Configure** (options) and are house-specific onl
 | `sensor.smart_ventilation_target_speed` | `mdi:fan-chevron-up` | computed fan target (%) |
 | `sensor.smart_ventilation_indoor_absolute_humidity` | `mdi:water-percent` | indoor absolute humidity (g/m³, 1 decimal) |
 | `sensor.smart_ventilation_outdoor_absolute_humidity` | `mdi:water-outline` | outdoor absolute humidity (g/m³, 1 decimal) |
+
+## 📊 Dashboard
+
+See the [Lovelace example](dashboards/smart_ventilation.yaml) for colored measured/target/diagnostic cards. Rename entities to match your installation. The humidity-removal and shower-diagnostic cards require the corresponding feature PRs.
 
 ## 🛠️ Service
 
@@ -58,7 +64,7 @@ Control logic (`control.py`) has no HA imports and is unit tested:
 
 ```bash
 pip install -r requirements_test.txt
-pytest tests/    # 15 tests
+pytest tests/    # 30 tests
 ```
 
 ## 📄 License

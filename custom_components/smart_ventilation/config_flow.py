@@ -46,6 +46,8 @@ def _number_option(key: str, options: dict, minimum: float, maximum: float, step
 _NUMBER_OPTIONS = [
     ("update_interval", 5, 600, 5),
     ("fan_min", 1, 100, 1),
+    ("fan_deadband", 0, 10, 1),
+    ("fan_command_interval", 0, 300, 5),
     ("base_min", 1, 100, 1),
     ("base_max", 1, 100, 1),
     ("rh_setpoint", 20, 80, 1),
