@@ -61,7 +61,9 @@
           "humidity_on_rh": "Vochtverwijdering start bij deze luchtvochtigheid binnen (%)",
           "humidity_off_rh": "Vochtverwijdering stopt onder deze luchtvochtigheid binnen (%)",
           "humidity_max": "Maximale fansnelheid voor vochtverwijdering (%)",
-          "humidity_min_dwell_min": "Minimale inschakelduur voor vochtverwijdering (min)"
+          "humidity_min_dwell_min": "Minimale inschakelduur voor vochtverwijdering (min)",
+          "fan_deadband": "Dode band voor fandoel (procentpunten)",
+          "fan_command_interval": "Minimale tijd tussen gewijzigde fancommando’s (s)"
         }
       }
     }

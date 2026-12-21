@@ -38,7 +38,9 @@ Custom Home Assistant integration that controls **one mechanical ventilation fan
 
 After setup you can re-assign all entities any time via **Reconfigure** on the integration entry; it reloads automatically with the new assignment.
 
-The relevant settings live in **Configure** (options) and are house-specific only: update interval, `fan_min`, base range, indoor-humidity and CO2 setpoints, high-humidity removal thresholds + cap + dwell, shower boost (start/stop difference, level, max duration, retrigger cooldown, re-arm delta + clear time, sensor-loss timeout), cooking boost + cooldown + active states. Summer/winter mode comes from the configured thermostat; advanced PID gains and climate margins stay at safe defaults.
+The relevant settings live in **Configure** (options) and are house-specific only: update interval, `fan_min`, fan deadband + command interval, base range, indoor-humidity and CO2 setpoints, high-humidity removal thresholds + cap + dwell, shower boost (start/stop difference, level, max duration, retrigger cooldown, re-arm delta + clear time, sensor-loss timeout), cooking boost + cooldown + active states. Summer/winter mode comes from the configured thermostat; advanced PID gains and climate margins stay at safe defaults.
+
+Normal fan changes use a 2-point deadband and a 60-second minimum command interval by default. Manual and CO2 demands bypass this smoothing; identical targets are reapplied every five minutes.
 
 ## 📊 Sensors
 
@@ -55,6 +57,10 @@ The relevant settings live in **Configure** (options) and are house-specific onl
 | `sensor.smart_ventilation_shower_rearm_remaining` | `mdi:timer-sand` | minimum time before shower re-arm (minutes) |
 | `sensor.smart_ventilation_shower_missing_duration` | `mdi:timer-alert` | duration of bathroom data loss during/after a boost (minutes) |
 
+## 📊 Dashboard
+
+See the [Lovelace example](dashboards/smart_ventilation.yaml) for colored measured/target/diagnostic cards. Rename entities to match your installation. The humidity-removal and shower-diagnostic cards use the entities added by those features.
+
 ## 🛠️ Service
 
 `smart_ventilation.boost` — `level` (%) + `duration_minutes`: temporarily force a minimum fan level.
@@ -65,7 +71,7 @@ Control logic (`control.py`) has no HA imports and is unit tested:
 
 ```bash
 pip install -r requirements_test.txt
-pytest tests/    # 39 tests
+pytest tests/    # 45 tests
 ```
 
 ## 📄 License

@@ -61,7 +61,9 @@
           "humidity_on_rh": "High-humidity removal starts at indoor RH (%)",
           "humidity_off_rh": "High-humidity removal stops below indoor RH (%)",
           "humidity_max": "High-humidity removal fan cap (%)",
-          "humidity_min_dwell_min": "Minimum high-humidity removal dwell time (min)"
+          "humidity_min_dwell_min": "Minimum high-humidity removal dwell time (min)",
+          "fan_deadband": "Fan target deadband (percentage points)",
+          "fan_command_interval": "Minimum time between changed fan commands (s)"
         }
       }
     }
