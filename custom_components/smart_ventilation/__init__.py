@@ -24,6 +24,7 @@ from .const import (
     SERVICE_BOOST,
 )
 from .coordinator import SmartVentilationCoordinator
+from .utils import normalize_entity_ids
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -67,8 +68,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     tracked = [
         entity_id
         for key in INPUT_ENTITY_KEYS
-        for entity_id in entry.data.get(key) or []
-        if isinstance(entity_id, str)
+        for entity_id in normalize_entity_ids(entry.data.get(key))
     ]
     if tracked:
         entry.async_on_unload(
