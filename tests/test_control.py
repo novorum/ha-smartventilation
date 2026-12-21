@@ -316,6 +316,91 @@ def test_after_off_retrigger_needs_on_delta_not_trend():
     assert out.mode == MODE_SHOWER
 
 
+def test_max_duration_retrigger_requires_clear_period():
+    c = VentilationController(Settings(shower_max_min=1.0))
+    out, now = run(c, make_inputs(rh_in=50.0, bath_rh=70.0), cycles=1)
+    assert out.shower_active
+    out, now = run(c, make_inputs(rh_in=50.0, bath_rh=70.0), start=now, step=90.0, cycles=1)
+    assert not out.shower_active
+    assert out.shower_stop_reason == const.SHOWER_STOP_MAX
+    out, now = run(c, make_inputs(rh_in=50.0, bath_rh=70.0), start=now, step=900.0, cycles=1)
+    assert not out.shower_active
+    assert out.shower_status == const.SHOWER_STATUS_REARM
+    out, now = run(c, make_inputs(rh_in=50.0, bath_rh=58.0), start=now, step=600.0, cycles=1)
+    assert not out.shower_active
+    out, now = run(c, make_inputs(rh_in=50.0, bath_rh=58.0), start=now, step=600.0, cycles=1)
+    assert out.shower_status == const.SHOWER_STATUS_IDLE
+    out, now = run(c, make_inputs(rh_in=50.0, bath_rh=70.0), start=now, step=30.0, cycles=1)
+    assert out.shower_active
+
+
+def test_missing_bathroom_data_stops_shower_after_timeout():
+    c = VentilationController(Settings(shower_missing_timeout_min=5.0))
+    out, now = run(c, make_inputs(rh_in=50.0, bath_rh=70.0), cycles=1)
+    assert out.shower_active
+    out, now = run(c, make_inputs(rh_in=50.0, bath_rh=None), start=now, cycles=1)
+    assert out.shower_active
+    assert out.shower_status == const.SHOWER_STATUS_MISSING
+    out, now = run(c, make_inputs(rh_in=50.0, bath_rh=None), start=now, step=300.0, cycles=1)
+    assert out.shower_active
+    out, now = run(c, make_inputs(rh_in=50.0, bath_rh=None), start=now, step=30.0, cycles=1)
+    assert not out.shower_active
+    assert out.shower_stop_reason == const.SHOWER_STOP_SENSOR
+    assert out.shower_missing_duration > 5.0
+    assert out.mode != MODE_SHOWER
+    out, now = run(c, make_inputs(rh_in=50.0, bath_rh=70.0), start=now, step=30.0, cycles=1)
+    assert not out.shower_active
+    assert out.shower_missing_duration == 0.0
+
+
+def test_max_duration_is_evaluated_while_sensor_is_missing():
+    c = VentilationController(Settings(shower_max_min=1.0, shower_missing_timeout_min=60.0))
+    out, now = run(c, make_inputs(rh_in=50.0, bath_rh=70.0), cycles=1)
+    out, now = run(c, make_inputs(rh_in=50.0, bath_rh=None), start=now, step=90.0, cycles=1)
+    assert not out.shower_active
+    assert out.shower_stop_reason == const.SHOWER_STOP_MAX
+
+
+def test_short_sensor_gap_resets_shower_pid_before_recovery():
+    c = VentilationController(Settings())
+    out, now = run(c, make_inputs(rh_in=50.0, bath_rh=80.0), cycles=1)
+    assert out.shower_boost == 70.0
+    out, now = run(c, make_inputs(rh_in=50.0, bath_rh=None), start=now, cycles=1)
+    assert out.shower_active
+    out, now = run(c, make_inputs(rh_in=50.0, bath_rh=66.0), start=now, cycles=1)
+    assert out.shower_active
+    assert 0.0 < out.shower_boost < 70.0
+
+
+def test_optional_bathroom_sensor_absence_does_not_create_missing_alarm():
+    c = VentilationController(Settings())
+    out, _ = run(c, make_inputs(bath_rh=None, bath_t=None), cycles=2)
+    assert out.shower_status == const.SHOWER_STATUS_IDLE
+    assert out.shower_missing_duration == 0.0
+    assert out.shower_rearm_remaining == 0.0
+    assert out.shower_stop_reason == const.SHOWER_STOP_NONE
+
+
+def test_observed_shower_sequence_blocks_cooldown_retrigger():
+    c = VentilationController(Settings())
+    out = c.update(make_inputs(rh_in=49.4, bath_rh=84.083), 0.0)
+    assert out.shower_active
+    out = c.update(make_inputs(rh_in=49.8, bath_rh=92.06), 4500.0)
+    assert out.shower_active
+    out = c.update(make_inputs(rh_in=49.8, bath_rh=92.06), 4800.0)
+    assert not out.shower_active
+    assert out.shower_stop_reason == const.SHOWER_STOP_MAX
+    out = c.update(make_inputs(rh_in=49.8, bath_rh=74.12), 5700.0)
+    assert not out.shower_active
+    assert out.shower_status == const.SHOWER_STATUS_REARM
+    out = c.update(make_inputs(rh_in=50.7, bath_rh=60.46), 6000.0)
+    out = c.update(make_inputs(rh_in=50.7, bath_rh=60.46), 6600.0)
+    assert not out.shower_active
+    assert out.shower_status == const.SHOWER_STATUS_IDLE
+    out = c.update(make_inputs(rh_in=50.7, bath_rh=67.36), 6900.0)
+    assert out.shower_active
+
+
 if __name__ == "__main__":
     failures = 0
     for name, fn in sorted(list(globals().items())):

@@ -54,7 +54,10 @@
           "shower_retrigger_cooldown_min": "Cooldown after shower boost before it can retrigger (min), prevents flapping on sensor noise",
           "cook_boost": "Cooking boost (%)",
           "cook_cooldown_min": "Cooking boost cooldown after the appliance stops (min)",
-          "cook_active_states": "Comma-separated states that mean 'cooking'"
+          "cook_active_states": "Comma-separated states that mean 'cooking'",
+          "shower_rearm_delta": "Bathroom-vs-indoor difference below which the shower boost can re-arm (%)",
+          "shower_rearm_clear_min": "Continuous clear time required before shower re-arm (min)",
+          "shower_missing_timeout_min": "Stop shower boost after bathroom data is missing for this long (min)"
         }
       }
     }
@@ -82,6 +85,31 @@
       },
       "outdoor_absolute_humidity": {
         "name": "Outdoor absolute humidity"
+      },
+      "shower_status": {
+        "name": "Shower status",
+        "state": {
+          "idle": "Idle / ready",
+          "active": "Boost active",
+          "cooldown": "Cooldown",
+          "rearm wait": "Waiting for clear humidity",
+          "sensor missing": "Sensor missing"
+        }
+      },
+      "shower_stop_reason": {
+        "name": "Shower stop reason",
+        "state": {
+          "none": "None",
+          "humidity cleared": "Humidity cleared",
+          "max duration": "Maximum duration",
+          "sensor lost": "Sensor lost"
+        }
+      },
+      "shower_rearm_remaining": {
+        "name": "Shower re-arm remaining"
+      },
+      "shower_missing_duration": {
+        "name": "Bathroom data missing duration"
       }
     }
   },
