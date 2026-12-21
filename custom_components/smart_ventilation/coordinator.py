@@ -7,7 +7,7 @@ import time
 from datetime import timedelta
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant, State, callback
+from homeassistant.core import HomeAssistant, State
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
 from .const import (
@@ -104,10 +104,9 @@ class SmartVentilationCoordinator(DataUpdateCoordinator[Output]):
         """Return a monotonic timestamp for the controller."""
         return time.monotonic()
 
-    @callback
-    def handle_state_change(self, event) -> None:
+    async def handle_state_change(self, event) -> None:
         """Refresh soon when a tracked input entity changes."""
-        self.async_request_refresh()
+        await self.async_request_refresh()
 
     def _read_inputs(self) -> Inputs:
         data = self.entry.data
