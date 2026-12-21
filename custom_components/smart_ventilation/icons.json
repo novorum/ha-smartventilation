@@ -4,7 +4,9 @@
       "mode": { "default": "mdi:fan-auto" },
       "target_speed": { "default": "mdi:fan-chevron-up" },
       "indoor_absolute_humidity": { "default": "mdi:water-percent" },
-      "outdoor_absolute_humidity": { "default": "mdi:water-outline" }
+      "outdoor_absolute_humidity": { "default": "mdi:water-outline" },
+      "humidity_override": { "default": "mdi:air-filter" },
+      "drying_potential": { "default": "mdi:weather-windy" }
     }
   },
   "services": {

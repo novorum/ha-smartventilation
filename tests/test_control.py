@@ -316,6 +316,74 @@ def test_after_off_retrigger_needs_on_delta_not_trend():
     assert out.mode == MODE_SHOWER
 
 
+def test_high_humidity_removal_activates_with_drying_potential():
+    c = VentilationController(Settings())
+    out, _ = run(
+        c,
+        make_inputs(t_in=20.5, rh_in=56.0, t_out=5.0, rh_out=80.0, hvac_mode="heat"),
+        cycles=1,
+    )
+    assert out.humidity_override_active
+    assert out.drying_potential > 1.0
+    assert out.target == 45
+    assert out.mode == const.MODE_HUMIDITY
+
+
+def test_high_humidity_removal_requires_drier_outdoor_air():
+    c = VentilationController(Settings())
+    out, _ = run(
+        c,
+        make_inputs(t_in=20.5, rh_in=56.0, t_out=20.0, rh_out=90.0, hvac_mode="heat"),
+        cycles=1,
+    )
+    assert not out.humidity_override_active
+    assert out.drying_potential < 0.0
+    assert out.target == 35
+    assert out.mode == MODE_BASE
+
+
+def test_high_humidity_removal_hysteresis_and_minimum_dwell():
+    c = VentilationController(Settings())
+    inputs = make_inputs(t_in=20.5, rh_in=56.0, t_out=5.0, rh_out=80.0, hvac_mode="heat")
+    out, now = run(c, inputs, cycles=1)
+    assert out.humidity_override_active
+    out, now = run(c, make_inputs(t_in=20.5, rh_in=54.0, t_out=5.0, rh_out=80.0, hvac_mode="heat"), start=now, cycles=1)
+    assert out.humidity_override_active
+    out, now = run(c, make_inputs(t_in=20.5, rh_in=51.0, t_out=5.0, rh_out=80.0, hvac_mode="heat"), start=now, cycles=1)
+    assert out.humidity_override_active
+    out, now = run(c, make_inputs(t_in=20.5, rh_in=51.0, t_out=5.0, rh_out=80.0, hvac_mode="heat"), start=now, step=600.0, cycles=1)
+    assert not out.humidity_override_active
+
+
+def test_high_humidity_removal_stops_immediately_without_drying():
+    c = VentilationController(Settings())
+    out, now = run(c, make_inputs(t_in=20.5, rh_in=56.0, t_out=5.0, rh_out=80.0, hvac_mode="heat"), cycles=1)
+    assert out.humidity_override_active
+    out, now = run(c, make_inputs(t_in=20.5, rh_in=56.0, t_out=20.0, rh_out=90.0, hvac_mode="heat"), start=now, cycles=1)
+    assert not out.humidity_override_active
+
+
+def test_high_humidity_removal_preserves_co2_priority():
+    c = VentilationController(Settings())
+    out, _ = run(
+        c,
+        make_inputs(t_in=20.5, rh_in=56.0, t_out=5.0, rh_out=80.0, co2=2000.0, hvac_mode="heat"),
+        cycles=1,
+    )
+    assert out.humidity_override_active
+    assert out.target >= 65
+    assert out.mode == MODE_CO2
+
+
+def test_high_humidity_removal_preserves_manual_priority():
+    c = VentilationController(Settings())
+    c.force_boost(80.0, 30.0, now=0.0)
+    out, _ = run(c, make_inputs(t_in=20.5, rh_in=56.0, t_out=5.0, rh_out=80.0, hvac_mode="heat"), cycles=1)
+    assert out.humidity_override_active
+    assert out.target == 80
+    assert out.mode == MODE_MANUAL
+
+
 if __name__ == "__main__":
     failures = 0
     for name, fn in sorted(list(globals().items())):

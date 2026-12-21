@@ -54,7 +54,11 @@
           "shower_retrigger_cooldown_min": "Cooldown after shower boost before it can retrigger (min), prevents flapping on sensor noise",
           "cook_boost": "Cooking boost (%)",
           "cook_cooldown_min": "Cooking boost cooldown after the appliance stops (min)",
-          "cook_active_states": "Comma-separated states that mean 'cooking'"
+          "cook_active_states": "Comma-separated states that mean 'cooking'",
+          "humidity_on_rh": "High-humidity removal starts at indoor RH (%)",
+          "humidity_off_rh": "High-humidity removal stops below indoor RH (%)",
+          "humidity_max": "High-humidity removal fan cap (%)",
+          "humidity_min_dwell_min": "Minimum high-humidity removal dwell time (min)"
         }
       }
     }
@@ -71,7 +75,8 @@
           "winter - dry protection": "Winter (dry-air protection)",
           "boost - shower": "Shower boost",
           "boost - cooking": "Cooking boost",
-          "manual boost": "Manual boost"
+          "manual boost": "Manual boost",
+          "humidity - removal": "Humidity removal"
         }
       },
       "target_speed": {
@@ -82,6 +87,16 @@
       },
       "outdoor_absolute_humidity": {
         "name": "Outdoor absolute humidity"
+      },
+      "humidity_override": {
+        "name": "High-humidity removal",
+        "state": {
+          "active": "Active",
+          "inactive": "Inactive"
+        }
+      },
+      "drying_potential": {
+        "name": "Drying potential"
       }
     }
   },

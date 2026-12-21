@@ -11,7 +11,13 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import MODE_PRIORITY, UNIT_G_PER_M3
+from .const import (
+    HUMIDITY_OVERRIDE_ACTIVE,
+    HUMIDITY_OVERRIDE_INACTIVE,
+    HUMIDITY_OVERRIDE_OPTIONS,
+    MODE_PRIORITY,
+    UNIT_G_PER_M3,
+)
 from .coordinator import SmartVentilationCoordinator
 from .entity import SmartVentilationEntity
 
@@ -29,6 +35,8 @@ async def async_setup_entry(
             TargetSpeedSensor(coordinator, entry),
             AbsoluteHumiditySensor(coordinator, entry, indoor=True),
             AbsoluteHumiditySensor(coordinator, entry, indoor=False),
+            HumidityOverrideSensor(coordinator, entry),
+            DryingPotentialSensor(coordinator, entry),
         ]
     )
 
@@ -100,3 +108,40 @@ class AbsoluteHumiditySensor(SmartVentilationEntity, SensorEntity):
         if self.coordinator.data is None:
             return None
         return self.coordinator.data.ah_indoor if self._indoor else self.coordinator.data.ah_outdoor
+
+
+class HumidityOverrideSensor(SmartVentilationEntity, SensorEntity):
+    _attr_translation_key = "humidity_override"
+    _attr_device_class = SensorDeviceClass.ENUM
+    _attr_options = HUMIDITY_OVERRIDE_OPTIONS
+
+    def __init__(self, coordinator: SmartVentilationCoordinator, entry: ConfigEntry) -> None:
+        super().__init__(coordinator, entry)
+        self._attr_unique_id = f"{entry.entry_id}_humidity_override"
+
+    @property
+    def native_value(self) -> str | None:
+        if self.coordinator.data is None:
+            return None
+        return (
+            HUMIDITY_OVERRIDE_ACTIVE
+            if self.coordinator.data.humidity_override_active
+            else HUMIDITY_OVERRIDE_INACTIVE
+        )
+
+
+class DryingPotentialSensor(SmartVentilationEntity, SensorEntity):
+    _attr_translation_key = "drying_potential"
+    _attr_native_unit_of_measurement = UNIT_G_PER_M3
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_suggested_display_precision = 1
+
+    def __init__(self, coordinator: SmartVentilationCoordinator, entry: ConfigEntry) -> None:
+        super().__init__(coordinator, entry)
+        self._attr_unique_id = f"{entry.entry_id}_drying_potential"
+
+    @property
+    def native_value(self) -> float | None:
+        if self.coordinator.data is None or self.coordinator.data.drying_potential is None:
+            return None
+        return round(self.coordinator.data.drying_potential, 1)

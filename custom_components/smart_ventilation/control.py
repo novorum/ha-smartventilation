@@ -14,6 +14,7 @@ from .const import (
     MODE_BASE,
     MODE_CO2,
     MODE_COOKING,
+    MODE_HUMIDITY,
     MODE_MANUAL,
     MODE_NIGHT,
     MODE_SHOWER,
@@ -115,6 +116,10 @@ class Settings:
     base_min: float = DEFAULTS["base_min"]
     base_max: float = DEFAULTS["base_max"]
     rh_setpoint: float = DEFAULTS["rh_setpoint"]
+    humidity_on_rh: float = DEFAULTS["humidity_on_rh"]
+    humidity_off_rh: float = DEFAULTS["humidity_off_rh"]
+    humidity_max: float = DEFAULTS["humidity_max"]
+    humidity_min_dwell_min: float = DEFAULTS["humidity_min_dwell_min"]
     rh_kp: float = DEFAULTS["rh_kp"]
     rh_ki: float = DEFAULTS["rh_ki"]
     rh_kd: float = DEFAULTS["rh_kd"]
@@ -158,6 +163,8 @@ class Output:
     ah_indoor: float | None
     ah_outdoor: float | None
     delta_rh: float | None
+    humidity_override_active: bool = False
+    drying_potential: float | None = None
 
 
 def settings_from_options(options: dict) -> Settings:
@@ -170,6 +177,8 @@ class VentilationController:
     """Stateful controller: call update() once per cycle with a monotonic now."""
 
     settings: Settings
+    humidity_override_active: bool = False
+    humidity_override_since: float | None = None
     last_update: float | None = None
     delta_hist: list[tuple[float, float]] = field(default_factory=list)
     shower_active: bool = False
@@ -250,6 +259,31 @@ class VentilationController:
 
         effective_base = max(base, co2_floor)
 
+        drying_potential = (
+            ah_in - ah_out
+            if ah_in is not None and ah_out is not None
+            else None
+        )
+        drying = drying_potential is not None and drying_potential > s.ah_margin
+        if heating and rh_in is not None and drying_potential is not None:
+            if not self.humidity_override_active and rh_in >= s.humidity_on_rh and drying:
+                self.humidity_override_active = True
+                self.humidity_override_since = now
+            elif self.humidity_override_active:
+                if not drying:
+                    self.humidity_override_active = False
+                    self.humidity_override_since = None
+                elif (
+                    rh_in <= s.humidity_off_rh
+                    and self.humidity_override_since is not None
+                    and now - self.humidity_override_since >= s.humidity_min_dwell_min * 60.0
+                ):
+                    self.humidity_override_active = False
+                    self.humidity_override_since = None
+        else:
+            self.humidity_override_active = False
+            self.humidity_override_since = None
+
         delta: float | None = None
         trend = 0.0
         if inputs.bathroom_humidity is not None and rh_in is not None:
@@ -314,6 +348,8 @@ class VentilationController:
         manual = self.manual_boost if now < self.manual_boost_until else 0.0
 
         target = effective_base + shower_boost
+        if self.humidity_override_active:
+            target = max(target, s.humidity_max)
         if cooking:
             target = max(target, s.cook_boost)
         target = max(target, manual)
@@ -337,6 +373,8 @@ class VentilationController:
             mode = MODE_WINTER
         elif co2_floor > base + 0.5:
             mode = MODE_CO2
+        elif self.humidity_override_active:
+            mode = MODE_HUMIDITY
         else:
             mode = MODE_BASE
 
@@ -351,4 +389,6 @@ class VentilationController:
             ah_indoor=ah_in,
             ah_outdoor=ah_out,
             delta_rh=delta,
+            humidity_override_active=self.humidity_override_active,
+            drying_potential=drying_potential,
         )

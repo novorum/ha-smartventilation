@@ -23,6 +23,10 @@ CONF_FAN_MIN: Final = "fan_min"
 CONF_BASE_MIN: Final = "base_min"
 CONF_BASE_MAX: Final = "base_max"
 CONF_RH_SETPOINT: Final = "rh_setpoint"
+CONF_HUMIDITY_ON_RH: Final = "humidity_on_rh"
+CONF_HUMIDITY_OFF_RH: Final = "humidity_off_rh"
+CONF_HUMIDITY_MAX: Final = "humidity_max"
+CONF_HUMIDITY_MIN_DWELL_MIN: Final = "humidity_min_dwell_min"
 CONF_RH_KP: Final = "rh_kp"
 CONF_RH_KI: Final = "rh_ki"
 CONF_RH_KD: Final = "rh_kd"
@@ -57,6 +61,10 @@ DEFAULT_FAN_MIN: Final = 10.0
 DEFAULT_BASE_MIN: Final = 20.0
 DEFAULT_BASE_MAX: Final = 35.0
 DEFAULT_RH_SETPOINT: Final = 50.0
+DEFAULT_HUMIDITY_ON_RH: Final = 55.0
+DEFAULT_HUMIDITY_OFF_RH: Final = 52.0
+DEFAULT_HUMIDITY_MAX: Final = 45.0
+DEFAULT_HUMIDITY_MIN_DWELL_MIN: Final = 10.0
 DEFAULT_RH_KP: Final = 1.5
 DEFAULT_RH_KI: Final = 0.02
 DEFAULT_RH_KD: Final = 0.0
@@ -94,6 +102,10 @@ DEFAULTS: Final = {
     CONF_BASE_MIN: DEFAULT_BASE_MIN,
     CONF_BASE_MAX: DEFAULT_BASE_MAX,
     CONF_RH_SETPOINT: DEFAULT_RH_SETPOINT,
+    CONF_HUMIDITY_ON_RH: DEFAULT_HUMIDITY_ON_RH,
+    CONF_HUMIDITY_OFF_RH: DEFAULT_HUMIDITY_OFF_RH,
+    CONF_HUMIDITY_MAX: DEFAULT_HUMIDITY_MAX,
+    CONF_HUMIDITY_MIN_DWELL_MIN: DEFAULT_HUMIDITY_MIN_DWELL_MIN,
     CONF_RH_KP: DEFAULT_RH_KP,
     CONF_RH_KI: DEFAULT_RH_KI,
     CONF_RH_KD: DEFAULT_RH_KD,
@@ -132,6 +144,7 @@ MODE_SUMMER: Final = "summer - limited"
 MODE_NIGHT: Final = "night cooling"
 MODE_WINTER: Final = "winter - dry protection"
 MODE_CO2: Final = "health - co2"
+MODE_HUMIDITY: Final = "humidity - removal"
 MODE_BASE: Final = "base"
 
 MODE_PRIORITY: Final = [
@@ -142,7 +155,15 @@ MODE_PRIORITY: Final = [
     MODE_NIGHT,
     MODE_WINTER,
     MODE_CO2,
+    MODE_HUMIDITY,
     MODE_BASE,
+]
+
+HUMIDITY_OVERRIDE_INACTIVE: Final = "inactive"
+HUMIDITY_OVERRIDE_ACTIVE: Final = "active"
+HUMIDITY_OVERRIDE_OPTIONS: Final = [
+    HUMIDITY_OVERRIDE_INACTIVE,
+    HUMIDITY_OVERRIDE_ACTIVE,
 ]
 
 # Services

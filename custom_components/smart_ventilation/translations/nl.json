@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Smart Ventilation",
-        "description": "Wijs de entiteiten toe die de regelaar gebruikt. De thermostaat levert temperatuur/luchtvochtigheid binnen \u00e9n de verwarmings-/koel-/uit-modus (uit telt als zomer). CO2, badkamersensoren, kookapparaten en de ventilator zijn optioneel.",
+        "description": "Wijs de entiteiten toe die de regelaar gebruikt. De thermostaat levert temperatuur/luchtvochtigheid binnen én de verwarmings-/koel-/uit-modus (uit telt als zomer). CO2, badkamersensoren, kookapparaten en de ventilator zijn optioneel.",
         "data": {
           "thermostat": "Thermostaat (climate) - binnenklimaat + zomer/wintermodus",
           "outdoor_temperature": "Temperatuur buiten",
@@ -54,7 +54,11 @@
           "shower_retrigger_cooldown_min": "Afkoeltijd voordat de douche-boost opnieuw mag starten (min), voorkomt heen-en-weer op sensorgeluid",
           "cook_boost": "Kook-boost (%)",
           "cook_cooldown_min": "Naloop kook-boost nadat het apparaat stopt (min)",
-          "cook_active_states": "Kommagescheiden statussen die 'koken' betekenen"
+          "cook_active_states": "Kommagescheiden statussen die 'koken' betekenen",
+          "humidity_on_rh": "Vochtverwijdering start bij deze luchtvochtigheid binnen (%)",
+          "humidity_off_rh": "Vochtverwijdering stopt onder deze luchtvochtigheid binnen (%)",
+          "humidity_max": "Maximale fansnelheid voor vochtverwijdering (%)",
+          "humidity_min_dwell_min": "Minimale inschakelduur voor vochtverwijdering (min)"
         }
       }
     }
@@ -71,7 +75,8 @@
           "winter - dry protection": "Winter (droogbescherming)",
           "boost - shower": "Douche-boost",
           "boost - cooking": "Kook-boost",
-          "manual boost": "Handmatige boost"
+          "manual boost": "Handmatige boost",
+          "humidity - removal": "Vochtverwijdering"
         }
       },
       "target_speed": {
@@ -82,6 +87,16 @@
       },
       "outdoor_absolute_humidity": {
         "name": "Absolute vochtigheid buiten"
+      },
+      "humidity_override": {
+        "name": "Vochtverwijdering",
+        "state": {
+          "active": "Actief",
+          "inactive": "Inactief"
+        }
+      },
+      "drying_potential": {
+        "name": "Droogpotentieel"
       }
     }
   },
